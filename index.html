@@ -159,6 +159,20 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .rsteps span.c{background:var(--acc);color:var(--acc-t)}.rsteps span.d{color:var(--green)}
 .achips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .fchip{display:inline-flex;gap:6px;align-items:center;background:var(--acc);color:var(--acc-t);border-radius:16px;padding:6px 12px;font-size:14px;margin-bottom:10px}
+.wcat{width:150px;margin:0 auto}
+.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.witem{background:var(--bg);border-radius:16px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.witem b{font-size:12.5px}.witem small{font-size:11px;color:var(--hint);line-height:1.2}.witem:disabled{opacity:.6}
+.witem.on{background:color-mix(in srgb,#ffd24d 16%,var(--card))}.witem.worn{box-shadow:0 0 0 2px #ff5c8a inset}.witem.cur{opacity:1;box-shadow:0 0 0 2px var(--acc) inset}
+.wi{font-size:30px;line-height:1.2}.wi.lock{filter:grayscale(.3)}
+.chcard{background:color-mix(in srgb,var(--acc) 9%,var(--card));border-radius:16px;padding:12px 14px;margin:8px 0}.chcard .bar{margin:8px 0 4px}
+.gift{text-align:center;padding:12px 0}.gift .box{font-size:72px;animation:shake 1.2s ease-in-out infinite;display:inline-block}.gift b{display:block;font-size:18px}
+.gift.open .box{animation:burst .7s ease forwards}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-8deg)}40%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(4deg)}}
+@keyframes burst{to{transform:scale(1.8);opacity:0}}
+.catsvg .spark path{animation:twinkle 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes twinkle{0%,100%{opacity:.3;transform:scale(.6)}50%{opacity:1;transform:scale(1)}}
+.chome{display:flex;gap:12px;align-items:center;width:100%;text-align:left}
 /* кошечка */
 .mascot{display:flex;align-items:flex-end;gap:6px;margin:0 0 12px}
 .mcat{width:78px;flex:none;animation:bob 3.2s ease-in-out infinite;transform-origin:50% 100%}
@@ -214,6 +228,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <div class="hsave"><span>Отложено</span><b id="heroBal">0 ₽</b><em id="heroRate"></em></div>
   </div>
   <div id="homeEmpty" class="card hide"><div class="empty"><div class="big">👋</div><b style="color:var(--text)">Начнём!</b><p>Добавьте первую трату кнопкой «+» внизу или загрузите выписку из банка, чтобы сразу увидеть картину за месяцы.</p><button class="btn" id="emptyImport">Загрузить выписку</button></div></div>
+  <button class="card chome" id="chCard"></button>
   <div class="card" id="donutCard"><h2>Расходы по категориям</h2><div class="dc dbig"><svg viewBox="0 0 42 42" id="donut"></svg><div class="ctr"><div><b id="donutTot"></b>расходы</div></div></div><div id="catList"></div></div>
   <div class="card" id="goalCard"></div>
   <div id="insights"></div>
@@ -325,7 +340,7 @@ const lsS=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch{}};
 // операция: {i,d:'YYYY-MM-DD',a:amount,t:'o'|'i',c:catKey,n:note}
 let idx={},dirty=new Set(),saveT=null;
 const syncMsg=t=>$('sync').textContent=t;
-function snapshotLocal(){lsS('st',{accounts:S.accounts,plan:S.plan,closed:S.closed,rates:S.rates});lsS('game',S.game);lsS('tx',S.tx);lsS('goals',S.goals);lsS('budgets',S.budgets);lsS('done',S.done)}
+function snapshotLocal(){lsS('st',{accounts:S.accounts,plan:S.plan,closed:S.closed,rates:S.rates,ward:S.ward});lsS('game',S.game);lsS('tx',S.tx);lsS('goals',S.goals);lsS('budgets',S.budgets);lsS('done',S.done)}
 function markMonth(m){dirty.add(m);snapshotLocal();clearTimeout(saveT);saveT=setTimeout(flush,600)}
 let metaDirty=false;function markMeta(){metaDirty=true;snapshotLocal();clearTimeout(saveT);saveT=setTimeout(flush,600)}
 async function flush(){
@@ -343,7 +358,7 @@ async function flush(){
       dirty.delete(m);
     }
     await cp('setItem','idx',JSON.stringify(idx));
-    if(metaDirty){metaDirty=false;await cp('setItem','goals',JSON.stringify(S.goals));await cp('setItem','budgets',JSON.stringify(S.budgets));await cp('setItem','done',JSON.stringify(S.done));await cp('setItem','game',JSON.stringify(S.game||{}));await cp('setItem','st',JSON.stringify({accounts:S.accounts,plan:S.plan,closed:S.closed,rates:S.rates}))}
+    if(metaDirty){metaDirty=false;await cp('setItem','goals',JSON.stringify(S.goals));await cp('setItem','budgets',JSON.stringify(S.budgets));await cp('setItem','done',JSON.stringify(S.done));await cp('setItem','game',JSON.stringify(S.game||{}));await cp('setItem','st',JSON.stringify({accounts:S.accounts,plan:S.plan,closed:S.closed,rates:S.rates,ward:S.ward}))}
     syncMsg('Синхронизировано с облаком Telegram');
   }catch(e){syncMsg('Не удалось сохранить в облако, данные остались на устройстве. Повторю при следующем изменении.')}
 }
@@ -423,6 +438,7 @@ const byCat=a=>{const o={};for(const x of a)if(x.t==='o'&&x.c!=='self')o[x.c]=(o
 function essAvg(){let s=0,n=0;for(let k=1;k<=3;k++){const a=mtx(addM(ym(today()),-k));if(!a.length)continue;n++;s+=a.reduce((z,x)=>x.t==='o'&&ESS.has(x.c)?z+x.a:z,0)}if(n)return s/n;return mtx(ym(today())).reduce((z,x)=>x.t==='o'&&ESS.has(x.c)?z+x.a:z,0)}
 
 /* ---------- главная ---------- */
+$('chCard').onclick=()=>{hap('s');openWard()};
 $('catList').onclick=e=>{const b=e.target.closest('[data-cat]');if(!b)return;hFil={c:b.dataset.cat,m:month};hap('s');go('hist')};
 $('mPrev').onclick=()=>{month=addM(month,-1);hap('s');render()};
 $('mNext').onclick=()=>{month=addM(month,1);hap('s');render()};
@@ -433,6 +449,7 @@ function renderHome(){
   $('heroL').textContent=MNF[+m-1]+' '+y+(month===ym(today())?' · текущий месяц':'');
   $('heroBal').textContent=fmt(bal);$('heroIn').textContent=fmt(inc);$('heroOut').textContent=fmt(out);$('heroRate').textContent=inc?Math.round(bal/inc*100)+'% дохода':'';
   const rm=ritualMonth();$('ritBanner').innerHTML=rm&&!isClosed(rm)&&S.tx.length?`<div class="rban"><div class="mcat">${catSVG('wave')}</div><div style="flex:1"><b>Пора подвести итоги ${monthGen(rm)}!</b><span>Выписки, переводы, итоги. 5 минут вместе с Jane</span></div><button id="ritGo">Начать</button></div>`:'';$('ritGo')?.addEventListener('click',()=>openRitual(rm));
+  {const w=W(),ch=w.ch;const it=ch&&ITEMS.find(i=>i.id===ch.id);const pr=ch&&chProgress(ch);$('chCard').innerHTML=ch?`<span class="wi" style="width:52px;text-align:center">🔒</span><div style="flex:1"><div class="small" style="color:#ff5c8a;font-weight:700">Цель месяца → ${it.n}</div><b style="font-size:15px">Нужно ${chText(ch)}</b><div class="bar" style="height:7px"><i style="width:${pr.p*100}%;background:${pr.inv?(pr.ok?'var(--green)':'var(--red)'):(pr.ok?'var(--green)':'#ffb347')}"></i></div><div class="small">${pr.now}</div></div><span style="color:var(--hint);font-size:22px">›</span>`:`<div style="width:64px">${catSVG('happy')}</div><div style="flex:1"><b>Гардероб Jane</b><div class="small">${w.unlocked.length} из ${ITEMS.length} вещей. Закрывай месяцы и выполняй цели, чтобы открыть остальные</div></div><span style="color:var(--hint);font-size:22px">›</span>`}
   $('goalCard').innerHTML=goalCard();$('editPlan').onclick=editPlan;
   $('homeEmpty').classList.toggle('hide',S.tx.length>0);
   const cats=byCat(a);$('donutCard').classList.toggle('hide',!cats.length);
@@ -517,12 +534,13 @@ $('openSettings').onclick=()=>{openSheet(`<h3>Настройки</h3>
   <button class="btn sec" id="sRit">Подвести итоги месяца</button>
   <button class="btn sec" id="sAccs">Мои счета</button>
   <button class="btn sec" id="sRem">Напоминания в Telegram</button>
+  <button class="btn sec" id="sWard">Гардероб Jane</button>
   <button class="btn sec" id="sAch">Мои достижения</button>
   <button class="btn sec" id="sImp">Загрузить выписку из банка</button>
   <button class="btn sec" id="sExp">Скопировать все операции (CSV)</button>
   <button class="btn red" id="sDel">Удалить все данные</button>
   <p class="small" style="margin-top:14px">${cs?'Данные хранятся в облаке Telegram и доступны с любого вашего устройства. Их видите только вы.':'Данные хранятся на этом устройстве.'} Операций: ${S.tx.length}.</p>`);
-  $('sImp').onclick=()=>openImport();$('sRit').onclick=()=>openRitual();$('sAccs').onclick=openAccs;$('sRem').onclick=openRem;$('sAch').onclick=openAch;
+  $('sImp').onclick=()=>openImport();$('sRit').onclick=()=>openRitual();$('sAccs').onclick=openAccs;$('sRem').onclick=openRem;$('sAch').onclick=openAch;$('sWard').onclick=openWard;
   $('sExp').onclick=async()=>{const rows=[['Дата','Тип','Категория','Сумма','Комментарий'],...S.tx.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(x=>[x.d,x.t==='i'?'Доход':'Расход',cat(x.c)[0],String(x.a).replace('.',','),x.n||''])];
     const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');try{await navigator.clipboard.writeText(csv);toast('Скопировано. Вставьте в Excel или Google Таблицы')}catch{toast('Не удалось скопировать')}};
   $('sDel').onclick=()=>ask('Удалить все операции, цели и бюджеты? Это нельзя отменить.',async()=>{const months=new Set(S.tx.map(x=>ym(x.d)));S.tx=[];S.goals=[];S.budgets={};S.done=[];months.forEach(markMonth);markMeta();closeSheet();render()})};
@@ -704,39 +722,66 @@ $('lvl').onclick=()=>{hap('s');openAch()};
 
 $('aChips').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;aP=b.dataset.p;hap('s');renderAudit()};
 
-function catSVG(mood){
-  const O='#2d2a3e',P='#ffb3c8',W='#ffffff',S='#eef0f7';
-  const eyeN=(x)=>`<g class="eye"><ellipse cx="${x}" cy="57" rx="5.2" ry="6.8" fill="${O}"/><circle cx="${x+1.8}" cy="54.2" r="2" fill="#fff"/><circle cx="${x-1.6}" cy="59.5" r="0.9" fill="#fff"/></g>`;
-  const eyes={
-    neutral:eyeN(46)+eyeN(74),
-    wave:eyeN(46)+eyeN(74),
-    happy:`<path d="M40 58 Q46 51 52 58" fill="none" stroke="${O}" stroke-width="2.8" stroke-linecap="round"/><path d="M68 58 Q74 51 80 58" fill="none" stroke="${O}" stroke-width="2.8" stroke-linecap="round"/>`,
-    love:[46,74].map(x=>`<path d="M${x} 61.5 C${x-8} 55 ${x-5} 49 ${x} 53.5 C${x+5} 49 ${x+8} 55 ${x} 61.5Z" fill="#ff5c8a"/>`).join(''),
-    angry:eyeN(46)+eyeN(74)+`<path d="M37 46 L53 51" stroke="${O}" stroke-width="3" stroke-linecap="round"/><path d="M83 46 L67 51" stroke="${O}" stroke-width="3" stroke-linecap="round"/>`,
-    worried:eyeN(46)+eyeN(74)+`<path d="M38 49 L52 45" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/><path d="M82 49 L68 45" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/><path d="M83 62 q3 6 0 8 q-3 -2 0 -8z" fill="#7cc4ff"/>`,
-    think:`<g><ellipse cx="46" cy="57" rx="5.2" ry="6.8" fill="${O}"/><circle cx="47.5" cy="53" r="2" fill="#fff"/></g><g><ellipse cx="74" cy="57" rx="5.2" ry="6.8" fill="${O}"/><circle cx="75.5" cy="53" r="2" fill="#fff"/></g><path d="M68 46 Q74 43 80 46" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>`
-  }[mood]||eyeN(46)+eyeN(74);
-  const mouth={happy:`<path d="M54 68.5 Q60 79 66 68.5 Z" fill="#ff7aa2" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>`,love:`<path d="M54 68.5 Q60 79 66 68.5 Z" fill="#ff7aa2" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>`,wave:`<path d="M54 68.5 Q60 77 66 68.5 Z" fill="#ff7aa2" stroke="${O}" stroke-width="2" stroke-linejoin="round"/>`,
-    angry:`<path d="M54 72 Q60 67 66 72" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>`,worried:`<path d="M55 72 Q60 68.5 65 72" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>`,
-    think:`<path d="M56 70.5 L64 70" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>`}[mood]||`<path d="M53 68 Q56.5 72 60 68 Q63.5 72 67 68" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>`;
-  const paw=mood==='wave'?`<g class="wave"><ellipse cx="22" cy="80" rx="8" ry="9" fill="${W}" stroke="${O}" stroke-width="2.5"/><path d="M18 76 v4 M22 75 v4 M26 76 v4" stroke="${P}" stroke-width="1.6" stroke-linecap="round"/></g>`:'';
-  return `<svg viewBox="0 0 120 124" class="catsvg m-${mood}" aria-hidden="true">
-  <g class="tail"><path d="M84 108 C108 110 114 86 102 74" fill="none" stroke="${O}" stroke-width="12" stroke-linecap="round"/><path d="M84 108 C108 110 114 86 102 74" fill="none" stroke="${W}" stroke-width="7" stroke-linecap="round"/></g>
-  <ellipse cx="60" cy="96" rx="29" ry="23" fill="${W}" stroke="${O}" stroke-width="2.5"/>
-  <ellipse cx="60" cy="101" rx="16" ry="13" fill="${S}"/>
-  <ellipse cx="48" cy="117" rx="8" ry="5.5" fill="${W}" stroke="${O}" stroke-width="2.5"/><ellipse cx="72" cy="117" rx="8" ry="5.5" fill="${W}" stroke="${O}" stroke-width="2.5"/>
-  <g class="ears"><path d="M29 46 L31 13 L55 32 Z" fill="${W}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/><path d="M35 38 L36 21 L48 31 Z" fill="${P}"/>
-  <path d="M91 46 L89 13 L65 32 Z" fill="${W}" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/><path d="M85 38 L84 21 L72 31 Z" fill="${P}"/></g>
-  <ellipse cx="60" cy="56" rx="35" ry="29" fill="${W}" stroke="${O}" stroke-width="2.5"/>
-  <path d="M86 24 l-7 -5 l1 9 z M86 24 l8 -6 l-1 9 z" fill="#ff5c8a" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="86" cy="24" r="2.6" fill="#ff5c8a" stroke="${O}" stroke-width="1.6"/>
-  <path d="M38 81 Q60 90 82 81" fill="none" stroke="#ff5c8a" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="88" r="4.2" fill="#ffd24d" stroke="${O}" stroke-width="1.8"/>
-  <ellipse cx="36" cy="67" rx="6" ry="3.6" fill="${P}" opacity=".75"/><ellipse cx="84" cy="67" rx="6" ry="3.6" fill="${P}" opacity=".75"/>
-  ${eyes}
-  <path d="M57.3 63.5 h5.4 l-2.7 3.2 z" fill="#ff7aa2" stroke="${O}" stroke-width="1.4" stroke-linejoin="round"/>
+let catN=0;
+function catSVG(mood,o){o=o||{};const u='c'+(++catN);const wear=new Set(o.wear||((typeof S!=='undefined'&&S.ward)?S.ward.wear:[]));const st=o.stage??((typeof S!=='undefined'&&S.ward)?Math.min(3,Math.floor(S.ward.unlocked.length/3)):0);
+  const O='#4a4060',P=`url(#ear${u})`,F=`url(#fur${u})`;
+  const bw=26+st*1.6,bh=20+st*1.4,by=97-st*.3;
+  const eye=(x)=>`<g class="eye"><ellipse cx="${x}" cy="57" rx="6" ry="7.4" fill="url(#iris${u})"/><ellipse cx="${x}" cy="57.6" rx="2.8" ry="4.6" fill="#1d1730"/><circle cx="${x+2.2}" cy="54" r="2.2" fill="#fff"/><circle cx="${x-2}" cy="60.4" r="1" fill="#fff" opacity=".9"/></g>`;
+  const eyes={neutral:eye(46)+eye(74),wave:eye(46)+eye(74),
+    happy:`<path d="M39.5 58.5 Q46 50.5 52.5 58.5" fill="none" stroke="${O}" stroke-width="2.8" stroke-linecap="round"/><path d="M67.5 58.5 Q74 50.5 80.5 58.5" fill="none" stroke="${O}" stroke-width="2.8" stroke-linecap="round"/>`,
+    love:[46,74].map(x=>`<path d="M${x} 62 C${x-9} 55 ${x-5.5} 48.5 ${x} 53.5 C${x+5.5} 48.5 ${x+9} 55 ${x} 62Z" fill="url(#heart${u})"/><circle cx="${x+2.6}" cy="53.6" r="1.5" fill="#fff" opacity=".85"/>`).join(''),
+    angry:eye(46)+eye(74)+`<path d="M37 45.5 L53 51" stroke="${O}" stroke-width="3.2" stroke-linecap="round"/><path d="M83 45.5 L67 51" stroke="${O}" stroke-width="3.2" stroke-linecap="round"/>`,
+    worried:eye(46)+eye(74)+`<path d="M38 49 L52 44.5" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/><path d="M82 49 L68 44.5" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/><path d="M84 63 q3.4 6.5 0 8.6 q-3.4 -2 0 -8.6z" fill="#8fd0ff"/>`,
+    think:eye(46).replace('cy="57.6"','cy="55.8"')+eye(74).replace('cy="57.6"','cy="55.8"')+`<path d="M67 45.5 Q74 42 81 45.5" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>`}[mood]||eye(46)+eye(74);
+  const mouthO=`<path d="M54 68.5 Q60 79.5 66 68.5 Z" fill="#ff7aa2" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/><path d="M56.5 73 Q60 76.5 63.5 73" fill="#ff4f83"/>`;
+  const mouth={happy:mouthO,love:mouthO,wave:mouthO,angry:`<path d="M54 72 Q60 67 66 72" fill="none" stroke="${O}" stroke-width="2.3" stroke-linecap="round"/>`,worried:`<path d="M55 72 Q60 68.5 65 72" fill="none" stroke="${O}" stroke-width="2.3" stroke-linecap="round"/>`,think:`<path d="M56 70.5 L64 70" stroke="${O}" stroke-width="2.3" stroke-linecap="round"/>`}[mood]||`<path d="M53 68 Q56.5 72 60 68 Q63.5 72 67 68" fill="none" stroke="${O}" stroke-width="2.2" stroke-linecap="round"/>`;
+  const w=k=>wear.has(k);
+  // аксессуары
+  const back=(w('wings')?`<g><path d="M42 86 C12 50 -2 68 6 84 C-4 94 10 110 40 100Z" fill="url(#wing${u})" stroke="#a78bfa" stroke-width="1.4"/><path d="M78 86 C108 50 122 68 114 84 C124 94 110 110 80 100Z" fill="url(#wing${u})" stroke="#a78bfa" stroke-width="1.4"/><path d="M12 80 Q24 82 36 92 M14 94 Q26 94 38 98 M108 80 Q96 82 84 92 M106 94 Q94 94 82 98" stroke="#a78bfa" stroke-width="1.2" fill="none" opacity=".7"/></g>`:'')+
+    (w('cape')?`<path d="M30 78 Q60 92 90 78 L108 120 Q60 129 12 120 Z" fill="url(#cape${u})"/><path d="M30 78 Q60 92 90 78" fill="none" stroke="#c4b5fd" stroke-width="2"/>`:'');
+  const neck=w('scarf')?`<path d="M34 79 Q60 93 86 79 L86 87 Q60 100 34 87Z" fill="#e8475f"/><path d="M40 82 l0 7 M48 85 l0 7 M56 86.5 l0 7 M64 86.5 l0 7 M72 85 l0 7 M80 82 l0 7" stroke="#fff" stroke-width="2" opacity=".55"/><path d="M70 89 l6 22 l9 -3 l-6 -20z" fill="#d63a52"/><path d="M75 108 l1 5 M79 107 l1.5 5 M83 106 l1.5 5" stroke="#d63a52" stroke-width="1.6"/>`:
+    `<path d="M38 81 Q60 90 82 81" fill="none" stroke="#ff5c8a" stroke-width="4" stroke-linecap="round"/>`+(w('medal')?`<path d="M54 86 l-3 10 h18 l-3 -10" fill="#5b8cff"/><circle cx="60" cy="100" r="7" fill="url(#gold${u})" stroke="#c98a12" stroke-width="1.2"/><path d="M60 96 l1.3 2.7 3 .4 -2.2 2 .6 3 -2.7 -1.5 -2.7 1.5 .6 -3 -2.2 -2 3 -.4z" fill="#fff6c9"/>`:`<circle cx="60" cy="88" r="4.2" fill="url(#gold${u})" stroke="#c98a12" stroke-width="1.2"/>`);
+  const head=(w('hat')?`<path d="M27 44 Q27 12 60 12 Q93 12 93 44 Q60 33 27 44Z" fill="#ffb02e"/><path d="M40 38 l2 -20 M50 35 l1 -22 M60 34 v-22 M70 35 l-1 -22 M80 38 l-2 -20" stroke="#f08c00" stroke-width="2" opacity=".45"/><path d="M25 45 Q60 31 95 45 L94 37 Q60 24 26 37Z" fill="#f08c00"/><circle cx="60" cy="10" r="8" fill="#fff4dc" stroke="#ffd28a" stroke-width="1.5"/>`:'')+
+    (w('crown')?`<path d="M42 30 L44 14 L52 23 L60 10 L68 23 L76 14 L78 30Z" fill="url(#gold${u})" stroke="#c98a12" stroke-width="1.3" stroke-linejoin="round"/><circle cx="60" cy="21" r="2.6" fill="#ff5c8a"/><circle cx="50" cy="25" r="1.8" fill="#5bc0ff"/><circle cx="70" cy="25" r="1.8" fill="#5bc0ff"/>`:'')+
+    (w('flowers')?[[34,36,'#ff8fb1'],[44,29,'#ffd24d'],[54,26,'#a78bfa'],[66,26,'#ff8fb1'],[76,29,'#7cc4ff'],[86,36,'#ffd24d']].map(([x,y,c])=>`<g>${[0,72,144,216,288].map(a=>`<circle cx="${x+3.4*Math.cos(a*Math.PI/180)}" cy="${y+3.4*Math.sin(a*Math.PI/180)}" r="2.8" fill="${c}"/>`).join('')}<circle cx="${x}" cy="${y}" r="2" fill="#fff3b0"/></g>`).join('')+`<path d="M30 40 Q60 20 90 40" fill="none" stroke="#5fbf6a" stroke-width="2" opacity=".7"/>`:'')+
+    (w('phones')?`<path d="M24 56 Q24 18 60 18 Q96 18 96 56" fill="none" stroke="#3b3355" stroke-width="5" stroke-linecap="round"/><rect x="16" y="50" width="13" height="20" rx="6" fill="#ff5c8a" stroke="#3b3355" stroke-width="2"/><rect x="91" y="50" width="13" height="20" rx="6" fill="#ff5c8a" stroke="#3b3355" stroke-width="2"/>`:'');
+  const face=(w('glasses')&&!w('shades')?`<g fill="rgba(180,220,255,.25)" stroke="#3b3355" stroke-width="2"><circle cx="46" cy="57" r="10"/><circle cx="74" cy="57" r="10"/></g><path d="M56 56 Q60 53 64 56" fill="none" stroke="#3b3355" stroke-width="2"/>`:'')+
+    (w('shades')?`<path d="M34 51 h24 q0 13 -12 13 q-12 0 -12 -13z M62 51 h24 q0 13 -12 13 q-12 0 -12 -13z" fill="#1d1730"/><path d="M58 53 h4" stroke="#1d1730" stroke-width="2.5"/><path d="M38 54 l6 0 M66 54 l6 0" stroke="#fff" stroke-width="1.6" opacity=".5"/>`:'');
+  const bow=w('bow')?`<g transform="translate(86 25)"><path d="M0 0 l-8 -6 q-2 6 1 11z M0 0 l8 -6 q2 6 -1 11z" fill="url(#bow${u})" stroke="#c2366a" stroke-width="1.2" stroke-linejoin="round"/><circle r="3" fill="#ff5c8a" stroke="#c2366a" stroke-width="1.2"/></g>`:'';
+  const aura=w('aura')?`<g class="spark">${[[14,30],[104,26],[10,92],[110,88],[60,4],[100,56]].map(([x,y],i)=>`<path d="M${x} ${y-5} L${x+1.4} ${y-1.4} L${x+5} ${y} L${x+1.4} ${y+1.4} L${x} ${y+5} L${x-1.4} ${y+1.4} L${x-5} ${y} L${x-1.4} ${y-1.4}Z" fill="#ffd24d" style="animation-delay:${i*.3}s"/>`).join('')}</g>`:'';
+  const paw=mood==='wave'?`<g class="wave"><ellipse cx="22" cy="80" rx="8.5" ry="9.5" fill="${F}" stroke="#d5cfe6" stroke-width="1.2" filter="url(#fz${u})"/><circle cx="18" cy="78" r="1.8" fill="#ffb3c8"/><circle cx="22" cy="76.5" r="1.8" fill="#ffb3c8"/><circle cx="26" cy="78" r="1.8" fill="#ffb3c8"/></g>`:'';
+  return `<svg viewBox="0 0 120 126" class="catsvg m-${mood}" aria-hidden="true"><defs>
+  <radialGradient id="fur${u}" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f6f4fb"/><stop offset="1" stop-color="#d9d3ea"/></radialGradient>
+  <radialGradient id="bel${u}" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fbfaff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="ear${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9fbf"/><stop offset="1" stop-color="#ffd6e4"/></linearGradient>
+  <radialGradient id="iris${u}" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#9fe0ff"/><stop offset=".55" stop-color="#3f9ae8"/><stop offset="1" stop-color="#1f4fa8"/></radialGradient>
+  <radialGradient id="heart${u}" cx="40%" cy="30%"><stop offset="0" stop-color="#ff9fbf"/><stop offset="1" stop-color="#ff2f6d"/></radialGradient>
+  <linearGradient id="gold${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#f2a900"/></linearGradient>
+  <linearGradient id="bow${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9fbf"/><stop offset="1" stop-color="#ff3d7a"/></linearGradient>
+  <linearGradient id="wing${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c4b0ff"/></linearGradient>
+  <linearGradient id="cape${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#5b21b6"/></linearGradient>
+  <filter id="fz${u}" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G" result="d"/><feDropShadow in="d" dx="0" dy="1.5" stdDeviation="1.4" flood-color="#5d4f86" flood-opacity=".22"/></filter>
+  <filter id="bl${u}"><feGaussianBlur stdDeviation="2.5"/></filter></defs>
+  ${aura}<ellipse cx="60" cy="121" rx="${30+st*2}" ry="4" fill="#5d4f86" opacity=".18" filter="url(#bl${u})"/>
+  ${back}
+  <g filter="url(#fz${u})">
+   <g class="tail"><path d="M84 108 C${110+st} 110 ${117+st} 84 ${103+st} 70" fill="none" stroke="#d5cfe6" stroke-width="15" stroke-linecap="round"/><path d="M84 108 C${110+st} 110 ${117+st} 84 ${103+st} 70" fill="none" stroke="${F}" stroke-width="12" stroke-linecap="round"/></g>
+   <ellipse cx="60" cy="${by}" rx="${bw+1}" ry="${bh+1}" fill="#d9d3ea"/><ellipse cx="60" cy="${by}" rx="${bw}" ry="${bh}" fill="${F}"/>
+   <path d="M44 ${by-12} q4 6 0 10 q5 -2 6 4 q2 -5 6 -2 q2 -5 6 -1 q2 -4 6 0 q1 -5 6 -3 q-3 -6 1 -9 Q60 ${by-20} 44 ${by-12}Z" fill="url(#bel${u})"/>
+   <ellipse cx="48" cy="117" rx="8.5" ry="6" fill="${F}" stroke="#d5cfe6" stroke-width="1.2"/><ellipse cx="72" cy="117" rx="8.5" ry="6" fill="${F}" stroke="#d5cfe6" stroke-width="1.2"/>
+   <g class="ears"><path d="M28 47 L30 11 L56 32 Z" fill="${F}" stroke="#d5cfe6" stroke-width="1.2" stroke-linejoin="round"/><path d="M92 47 L90 11 L64 32 Z" fill="${F}" stroke="#d5cfe6" stroke-width="1.2" stroke-linejoin="round"/></g>
+   <path d="M60 ${84} C30 86 20 74 22 60 C18 58 20 52 24 50 C24 34 40 26 60 26 C80 26 96 34 96 50 C100 52 102 58 98 60 C100 74 90 86 60 84Z" fill="${F}" stroke="#d5cfe6" stroke-width="1.2"/>
+  </g>
+  <path d="M34.5 39 L35.5 19 L49 31 Z" fill="${P}"/><path d="M85.5 39 L84.5 19 L71 31 Z" fill="${P}"/>
+  <path d="M33 23 l3 9 M37 21 l2 9 M87 23 l-3 9 M83 21 l-2 9" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".9"/>
+  ${neck}${head}
+  <ellipse cx="35" cy="67" rx="6.5" ry="3.8" fill="#ffb3c8" opacity=".7"/><ellipse cx="85" cy="67" rx="6.5" ry="3.8" fill="#ffb3c8" opacity=".7"/>
+  ${eyes}${face}
+  <path d="M57 63.3 h6 l-3 3.4 z" fill="#ff7aa2" stroke="${O}" stroke-width="1.2" stroke-linejoin="round"/>
   ${mouth}
-  <path d="M26 63 l12 2 M25 69 l12 0 M94 63 l-12 2 M95 69 l-12 0" stroke="${O}" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
-  ${paw}
-</svg>`}
+  <path d="M24 63 l12 2 M23 69 l12 0 M96 63 l-12 2 M97 69 l-12 0" stroke="#8c84a6" stroke-width="1.2" stroke-linecap="round" opacity=".7"/>
+  ${bow}${paw}</svg>`}
+
 
 /* ---------- кошечка Jane и геймификация ---------- */
 const G=()=>S.game||(S.game={xp:0,days:[],badges:[]});
@@ -848,7 +893,7 @@ const pl=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14
 const MPREP=['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
 let rit={m:null,step:0};
 function openRitual(m,step=0){rit={m:m||ritualMonth()||addM(ym(today()),-1),step};drawRitual()}
-function drawRitual(){const m=rit.m,a=mtx(m),st=rit.step;const steps=['Выписки','Переводы','«Другое»','Итоги'];
+function drawRitual(){const m=rit.m,a=mtx(m),st=rit.step;const steps=['Выписки','Переводы','«Другое»','Итоги','Награда'];
   const head=`<div class="rsteps">${steps.map((s,i)=>`<span class="${i<st?'d':i===st?'c':''}">${i<st?'✓':i+1}. ${s}</span>`).join('')}</div>`;
   const cat_=(mood,t)=>`<div class="mascot" style="margin-bottom:6px"><div class="mcat" style="width:64px">${catSVG(mood)}</div><div class="bub"><b>Jane</b><span>${t}</span></div></div>`;
   let body='',next='Дальше';
@@ -870,19 +915,92 @@ function drawRitual(){const m=rit.m,a=mtx(m),st=rit.step;const steps=['Выпи�
     body=cat_(mood,verdict)+`<div class="stat"><div><b class="pos">${fmtS(inc)}</b><span>доход</span></div><div><b class="neg">${fmtS(out)}</b><span>расход</span></div><div><b>${fmtS(net)}</b><span>отложено</span></div></div>
      ${pout?`<p class="small" style="margin:10px 0 0">${Math.abs(out-pout)/pout<.01?'Расходы на уровне прошлого месяца.':`Расходы ${out>pout?'выросли':'снизились'} на ${Math.round(Math.abs(out-pout)/pout*100)}% по сравнению с ${MINS[+addM(m,-1).slice(5)-1]}.`}</p>`:''}
      <div class="day"><span>Больше всего ушло на</span></div>${cats.map(([k,v])=>`<div class="li">${ico(k)}<div class="t"><b>${cat(k)[0]}</b></div><div class="a">${fmt(v)}</div></div>`).join('')}
-     <div class="tip">Цель ${d.p.y}: накоплено <b>${fmt(d.saved)}</b> из ${fmt(d.p.t)}.${d.started?` Чтобы успеть, нужно ${fmt(d.needPerMonth)} в месяц.`:` С января откладываем по ${fmt(d.per)} в месяц.`}</div>`;next=isClosed(m)?'Готово':'Закрыть месяц';}
-  openSheet(`<h3>Итоги ${monthGen(m)}</h3>${head}<div id="rBody">${body}</div><div class="meta" style="margin-top:12px">${st?'<button class="btn sec" id="rBack">Назад</button>':''}${inTG?'':`<button class="btn" id="rNext" style="margin:0">${next}</button>`}</div>`,{main:{text:next,fn:goNext}});
+     <div class="tip">Цель ${d.p.y}: накоплено <b>${fmt(d.saved)}</b> из ${fmt(d.p.t)}.${d.started?` Чтобы успеть, нужно ${fmt(d.needPerMonth)} в месяц.`:` С января откладываем по ${fmt(d.per)} в месяц.`}</div>`;next=isClosed(m)?'Дальше':'Закрыть месяц';}
+  if(st===4){const R=rit.res;const nm=addM(m,1);const it=R.got&&ITEMS.find(i=>i.id===R.got);const nit=W().ch&&ITEMS.find(i=>i.id===W().ch.id);
+    body=(it?`<div class="gift" id="gift"><div class="box">🎁</div><b>Jane приготовила подарок!</b><span class="small">${R.why}</span><button class="btn" id="gOpen" style="margin-top:10px">Открыть</button></div><div id="gRes" class="hide"><div class="wcat">${catSVG('love')}</div><p style="text-align:center;margin:0"><b>${it.e} ${it.n}</b> теперь в гардеробе!</p></div>`:cat_(R.fail?'worried':'think',R.fail?`Цель «${ITEMS.find(i=>i.id===R.fail.id).n}» в этот раз не вышла: ${R.failNow}. Ничего страшного, попробуем ещё раз в ${MPREP[+nm.slice(5)-1]} 💪`:'Подарок за этот месяц уже получен. Посмотри новую цель ниже!'))+
+    `<div class="day"><span>Главный совет на ${monthName(nm)}</span></div><div class="tip" style="margin-top:0">${esc(mainAdvice(m,W().ch))}</div>`+
+    (nit?`<div class="day"><span>Цель месяца</span></div><div class="chcard"><div style="display:flex;gap:10px;align-items:center"><span class="wi lock">🔒</span><div style="flex:1"><b>Награда: ${nit.n}</b><div class="small">Чтобы открыть, нужно ${chText(W().ch)}</div></div></div></div>`:'<div class="tip">Все вещи в гардеробе открыты! Ты королева бюджета 👑</div>');next='Готово';}
+  openSheet(`<h3>Итоги ${monthGen(m)}</h3>${head}<div id="rBody">${body}</div><div class="meta" style="margin-top:12px">${st&&st<4?'<button class="btn sec" id="rBack">Назад</button>':''}${inTG?'':`<button class="btn" id="rNext" style="margin:0">${next}</button>`}</div>`,{main:{text:next,fn:goNext}});
   function row(x,on){return `<div class="li"><div class="t"><b>${esc(x.n||'Перевод')}</b><span>${+x.d.slice(8)} ${monthGen(m)}${x.acc?' · '+esc(accName(x.acc)):''} · ${x.t==='i'?'+':'−'}${fmtC(x.o||x.a,x.cu)}</span></div><button class="chip" data-self="${esc(x.i)}" aria-pressed="${on}">${on?'Мой перевод ✓':'Мой перевод?'}</button></div>`}
-  function goNext(){if(st<3){rit.step++;drawRitual();hap('s');return}if(!isClosed(m)){(S.closed=S.closed||[]).push(m);markMeta();award(50);earn('ritual')}closeSheet();go('home');setTimeout(()=>{confetti();catPop('love',`Месяц закрыт! ${monthName(m)[0].toUpperCase()+monthName(m).slice(1)} в копилке знаний и, надеюсь, в копилке денег 🐾`)},300)}
+  function goNext(){if(st<3){rit.step++;drawRitual();hap('s');return}if(st===3){rit.res=closeMonth(m);rit.step=4;drawRitual();hap('n','success');return}closeSheet();go('home');setTimeout(()=>{catPop('love',`Месяц закрыт! Жду тебя в конце ${monthGen(addM(m,1))} 🐾`)},300)}
+  $('gOpen')?.addEventListener('click',()=>{const g=$('gift');g.classList.add('open');hap('i','heavy');setTimeout(()=>{g.classList.add('hide');$('gRes').classList.remove('hide');confetti();hap('n','success')},700)});
   $('rNext')?.addEventListener('click',goNext);$('rBack')?.addEventListener('click',()=>{rit.step--;drawRitual()});
   $('rAcc')?.addEventListener('click',()=>accForm(()=>drawRitual()));
   $('rBody').onclick=e=>{const b=e.target.closest('[data-imp]');if(b){afterImport='ritual';openImport(b.dataset.imp);return}
     const s=e.target.closest('[data-self]');if(s){const x=S.tx.find(y=>y.i===s.dataset.self);if(!x)return;if(x.c==='self'){x.c=x.t==='o'?'transfer':'inc'}else x.c='self';markMonth(ym(x.d));hap('s');drawRitual()}};
   $('rBody').onchange=e=>{const s=e.target.closest('[data-rc]');if(!s)return;const x=S.tx.find(y=>y.i===s.dataset.rc);if(x){x.c=s.value;markMonth(ym(x.d));hap('s')}};
 }
+function closeMonth(m){const w=W(),res={};const first=!isClosed(m);
+  if(first){(S.closed=S.closed||[]).push(m);award(50)}
+  const ch=w.ch;
+  if(ch&&ch.m<=m){const pr=chProgress(ch);if(pr.ok){unlock(ch.id);res.got=ch.id;res.why='Цель выполнена: '+chText(ch)+'. Умница!';if(ch.cat)(w.usedCats=w.usedCats||[]).push(ch.cat);award(40)}else{res.fail=ch;res.failNow=pr.now}w.ch=null}
+  else if(!ch&&!w.unlocked.length){unlock('bow');res.got='bow';res.why='За первый закрытый месяц. Так держать!';award(40)}
+  if(!w.ch||w.ch.m<=m)w.ch=makeChallenge(m);
+  checkBadges();markMeta();return res}
 function findSelfMark(){const before=new Map(S.tx.map(x=>[x.i,x.c]));findSelf(S.tx);for(const x of S.tx)if(before.get(x.i)!==x.c)markMonth(ym(x.d))}
 
 function ritualStreak(){let n=0,m=addM(ym(today()),-1);if(isClosed(ym(today())))m=ym(today());while(isClosed(m)){n++;m=addM(m,-1)}return n}
+
+/* ---------- гардероб Jane и цели месяца ---------- */
+const ITEMS=[
+ {id:'bow',n:'Розовый бант',e:'🎀',slot:'ear',type:'ritual'},
+ {id:'scarf',n:'Вязаный шарф',e:'🧣',slot:'neck',type:'catLess'},
+ {id:'glasses',n:'Умные очки',e:'👓',slot:'eyes',type:'saveMore'},
+ {id:'hat',n:'Шапка с помпоном',e:'🧶',slot:'head',type:'outLess'},
+ {id:'flowers',n:'Цветочный венок',e:'🌸',slot:'head',type:'catLess'},
+ {id:'medal',n:'Золотая медаль',e:'🏅',slot:'neck',type:'rate20'},
+ {id:'phones',n:'Наушники',e:'🎧',slot:'head',type:'catLess'},
+ {id:'shades',n:'Солнечные очки',e:'🕶️',slot:'eyes',type:'plan'},
+ {id:'cape',n:'Плащ супергероини',e:'🦸‍♀️',slot:'back',type:'streak3'},
+ {id:'wings',n:'Крылья феи',e:'🧚',slot:'back',type:'saveMore'},
+ {id:'crown',n:'Золотая корона',e:'👑',slot:'head',type:'half'},
+ {id:'aura',n:'Звёздное сияние',e:'✨',slot:'aura',type:'goal'}];
+const W=()=>S.ward||(S.ward={unlocked:[],wear:[],ch:null});
+const FUN=['cafe','shop','fun','cloth','beauty','trans','gift'];
+const mNet=m=>{const a=mtx(m);return sum(a,'i')-sum(a,'o')};
+const mCat=(m,c)=>byCat(mtx(m)).find(x=>x[0]===c)?.[1]||0;
+const r100=v=>Math.max(100,Math.round(v/100)*100);
+// создать цель для месяца nm на основе данных закрытого месяца m
+function makeChallenge(m){const w=W();const it=ITEMS.find(i=>!w.unlocked.includes(i.id));if(!it)return null;const nm=addM(m,1);const ch={id:it.id,m:nm,type:it.type};
+  if(it.type==='ritual'){ch.type='ritual'}
+  if(it.type==='catLess'){const used=new Set((w.usedCats||[]));const cats=byCat(mtx(m)).filter(([c])=>FUN.includes(c));const pick=cats.find(([c])=>!used.has(c))||cats[0];
+    if(pick){ch.cat=pick[0];ch.target=r100(pick[1]*.9)}else{ch.type='outLess';ch.target=r100(sum(mtx(m),'o'))}}
+  if(it.type==='outLess')ch.target=r100(sum(mtx(m),'o')*.97);
+  if(it.type==='saveMore')ch.target=Math.max(1000,r100(mNet(m)*1.05));
+  if(it.type==='plan')ch.target=r100(PLAN().t/12);
+  return ch}
+function chText(ch){if(!ch)return'';const M=monthGen(ch.m);return{ritual:`закрыть итоги ${M} вместе со мной`,
+  catLess:`потратить на «${cat(ch.cat||'cafe')[0]}» в ${MPREP[+ch.m.slice(5)-1]} меньше ${fmt(ch.target||0)}`,
+  outLess:`потратить в ${MPREP[+ch.m.slice(5)-1]} меньше ${fmt(ch.target||0)} всего`,
+  saveMore:`отложить в ${MPREP[+ch.m.slice(5)-1]} больше ${fmt(ch.target||0)}`,
+  rate20:`отложить в ${MPREP[+ch.m.slice(5)-1]} не меньше 20% дохода`,
+  plan:`отложить в ${MPREP[+ch.m.slice(5)-1]} ${fmt(ch.target||0)}, как по плану цели года`,
+  streak3:`закрыть итоги 3 месяца подряд, без пропусков`,
+  half:`накопить половину цели года`,goal:`выполнить цель года целиком`}[ch.type]}
+function chProgress(ch){const a=mtx(ch.m),inc=sum(a,'i'),out=sum(a,'o'),net=inc-out;
+  switch(ch.type){case'ritual':return{ok:isClosed(ch.m),now:isClosed(ch.m)?'месяц закрыт':'ждёт ритуала',p:isClosed(ch.m)?1:0};
+   case'catLess':{const v=mCat(ch.m,ch.cat);return{ok:v<ch.target,now:`сейчас ${fmt(v)} из ${fmt(ch.target)}`,p:Math.min(1,v/ch.target),inv:true}}
+   case'outLess':return{ok:out<ch.target,now:`сейчас ${fmt(out)} из ${fmt(ch.target)}`,p:Math.min(1,out/ch.target),inv:true};
+   case'saveMore':case'plan':return{ok:net>=ch.target,now:`отложено ${fmt(Math.max(0,net))} из ${fmt(ch.target)}`,p:Math.max(0,Math.min(1,net/ch.target))};
+   case'rate20':{const r=inc?net/inc:0;return{ok:r>=.2,now:`сейчас ${Math.max(0,Math.round(r*100))}% из 20%`,p:Math.max(0,Math.min(1,r/.2))}}
+   case'streak3':{const n=ritualStreak();return{ok:n>=3,now:`подряд: ${n} из 3`,p:Math.min(1,n/3)}}
+   case'half':case'goal':{const d=planData(),t=d.p.t*(ch.type==='half'?.5:1);return{ok:d.saved>=t,now:`накоплено ${fmtS(d.saved)} из ${fmtS(t)}`,p:Math.min(1,d.saved/t)}}}
+  return{ok:false,now:'',p:0}}
+function wearItem(id){const w=W(),it=ITEMS.find(i=>i.id===id);w.wear=w.wear.filter(x=>ITEMS.find(i=>i.id===x)?.slot!==it.slot||it.slot==='ear'||it.slot==='aura');if(!w.wear.includes(id))w.wear.push(id)}
+function unlock(id){const w=W();if(!w.unlocked.includes(id)){w.unlocked.push(id);wearItem(id)}markMeta()}
+// главный совет на месяц
+function mainAdvice(m,ch){const a=mtx(m),inc=sum(a,'i'),out=sum(a,'o'),net=inc-out;const d=planData();
+  if(ch&&ch.type==='catLess'){const v=mCat(m,ch.cat);return `В ${MPREP[+m.slice(5)-1]} на «${cat(ch.cat)[0]}» ушло ${fmt(v)}. Это самая крупная необязательная трата. Поставь себе потолок ${fmt(ch.target)} и, если хочется, переложи разницу в копилку.`}
+  if(net<0)return `Расходы обогнали доходы на ${fmt(-net)}. Главное сейчас: выйти в плюс. Задай лимиты на 2 самые крупные необязательные категории.`;
+  if(d.started&&d.needPerMonth>0)return `Чтобы успеть к цели года, откладывай ${fmt(d.needPerMonth)} в месяц. Лучше всего автопереводом в день зарплаты, пока деньги не разбежались.`;
+  if(inc&&net/inc<.2)return `Ты сберегаешь ${Math.round(net/inc*100)}% дохода. Попробуй дотянуть до 20%: это ещё ${fmt(inc*.2-net)} в месяц.`;
+  return `Отличный темп! Держи его и отправляй всё отложенное на отдельный накопительный счёт, чтобы деньги работали.`}
+function openWard(){const w=W(),ch=w.ch;const st=Math.min(3,Math.floor(w.unlocked.length/3));const stages=['Котёнок','Юная кошка','Взрослая кошка','Королевская кошка'];
+  openSheet(`<div class="wcat">${catSVG('love')}</div><h3>Гардероб Jane</h3><p class="small" style="text-align:center;margin-top:-6px">${stages[st]} · открыто ${w.unlocked.length} из ${ITEMS.length}. Каждые 3 вещи Jane подрастает.</p>
+  ${ch?(()=>{const pr=chProgress(ch);const it=ITEMS.find(i=>i.id===ch.id);return `<div class="chcard"><div class="flex" style="display:flex;gap:10px;align-items:center"><span class="wi lock">${it.e}</span><div style="flex:1"><b>Цель ${monthGen(ch.m)}: ${it.n}</b><div class="small">Чтобы открыть, нужно ${chText(ch)}</div></div></div><div class="bar" style="height:8px"><i style="width:${pr.p*100}%;background:${pr.inv?(pr.ok?'var(--green)':'var(--red)'):(pr.ok?'var(--green)':'#ffb347')}"></i></div><div class="small">${pr.now}${pr.inv?(pr.ok?' · пока укладываешься 👍':' · уже перебор 😿'):''}</div></div>`})():'<div class="tip">Первую вещь Jane получит, когда ты закроешь итоги месяца.</div>'}
+  <div class="wgrid">${ITEMS.map(it=>{const on=w.unlocked.includes(it.id),cur=ch&&ch.id===it.id;return `<button class="witem${on?' on':''}${cur?' cur':''}${w.wear.includes(it.id)?' worn':''}" data-w="${it.id}" ${on?'':'disabled'}><span class="wi">${on?it.e:'🔒'}</span><b>${on||cur?it.n:'???'}</b><small>${on?(w.wear.includes(it.id)?'надето':'нажми, чтобы надеть'):cur?'цель этого месяца':ITEMS.indexOf(it)<w.unlocked.length+2?'откроется позже':'секрет'}</small></button>`}).join('')}</div>
+  <p class="small">Каждый месяц после итогов Jane ставит новую цель по твоим реальным тратам. Выполнишь — откроется следующая вещь.</p>`);
+  $('sheetIn').onclick=e=>{const b=e.target.closest('[data-w]');if(!b||b.disabled)return;const id=b.dataset.w;if(w.wear.includes(id))w.wear=w.wear.filter(x=>x!==id);else wearItem(id);markMeta();hap('s');openWard();render()}}
 
 /* ---------- рендер ---------- */
 function render(){renderMascot(view);if(view==='home'){renderHome();renderLevel()}if(view==='hist')renderHist();if(view==='goals')renderGoals();if(view==='audit')renderAudit()}

@@ -127,6 +127,17 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .prev div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--sep)}
 .prev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sync{font-size:12px;color:var(--hint);text-align:center;margin-top:6px}
+.hb{display:grid;grid-template-columns:minmax(0,8.5em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.hb .bar{margin:0;height:10px}.hb b{text-align:right;white-space:nowrap;font-size:14px}.hb small{display:block;font-size:11px;color:var(--hint);font-weight:500}
+.mb{display:flex;gap:4px;align-items:flex-end;height:170px}
+.mc{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;gap:2px}
+.mp{flex:1;width:100%;display:flex;gap:2px;align-items:flex-end;justify-content:center}
+.mp i{width:40%;max-width:12px;border-radius:3px 3px 0 0;min-height:2px}
+.mc span{font-size:11px;color:var(--hint)}.mc em{font-style:normal;font-size:10px;color:var(--green);font-weight:600}.mc em.neg{color:var(--red)}
+.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--hint);margin-top:8px}.lg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+.hm{border-collapse:separate;border-spacing:2px;font-size:11px;width:100%}.hm th{color:var(--hint);font-weight:500}.hm td{text-align:center;border-radius:5px;height:28px;min-width:26px}.hm td:first-child{font-size:16px}
+.acard{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.scroll{overflow-x:auto}
 </style>
 </head>
 <body>
@@ -143,6 +154,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <div class="bal" id="heroBal">0 ₽</div>
     <div class="row"><div><span>Доходы</span><b id="heroIn">0 ₽</b></div><div><span>Расходы</span><b id="heroOut">0 ₽</b></div></div>
   </div>
+  <button class="card acard" id="openAudit"><span class="ci" style="background:color-mix(in srgb,var(--acc) 15%,transparent)">📊</span><div class="t" style="flex:1"><b>Финансовый аудит года</b><div class="small">Подробный разбор трат с графиками и советами</div></div><span style="color:var(--hint);font-size:22px">›</span></button>
   <div id="homeEmpty" class="card hide"><div class="empty"><div class="big">👋</div><b style="color:var(--text)">Начнём!</b><p>Добавьте первую трату кнопкой «+» внизу или загрузите выписку из банка, чтобы сразу увидеть картину за месяцы.</p><button class="btn" id="emptyImport">Загрузить выписку</button></div></div>
   <div id="insights"></div>
   <div class="card" id="donutCard"><h2>Расходы по категориям</h2><div class="donut"><div class="dc"><svg viewBox="0 0 42 42" id="donut"></svg><div class="ctr"><div><b id="donutTot"></b>потрачено</div></div></div><div class="leg" id="legend"></div></div></div>
@@ -164,6 +176,13 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   <div id="goalList"></div>
   <button class="btn sec" id="newGoal">+ Новая цель</button>
   <div class="tip" id="cushionTip"></div>
+</section>
+
+<!-- АУДИТ -->
+<section class="view" id="v-audit" hidden>
+  <div class="hdr"><button class="ib" id="auditBack" aria-label="Назад" style="font-size:22px">‹</button><h1 style="font-size:24px;flex:1">Аудит года</h1></div>
+  <div class="chips" id="aChips"></div>
+  <div id="auditBody"></div>
 </section>
 
 <!-- УЧЁБА -->
@@ -236,7 +255,7 @@ const RULES=[
  [/курс|школ|универ|обучен|skillbox|нетолог|книг|литрес/i,'edu'],
  [/салон|парикмах|барбер|маникюр|золотое яблоко|летуаль|косметик|красота/i,'beauty'],
  [/кредит|займ|рассрочк|погашен/i,'credit'],
- [/перевод|сбп|c2c|card2card/i,'transfer']];
+ [/перевод|сбп|c2c|card2card|между счетами|между своими|копилк|пополнение вклада|накопительн/i,'transfer']];
 const RULES_IN=[[/зарплат|заработн|аванс|salary|оклад/i,'salary'],[/кэшб|cashback|процент|капитализ|вознагражд/i,'cash'],[/возврат|refund|отмена/i,'refund']];
 const guess=(s,type)=>{for(const [r,c] of type==='in'?RULES_IN:RULES)if(r.test(s))return c;return type==='in'?'inc':'other'};
 
@@ -289,14 +308,14 @@ async function init(){
 
 /* ---------- навигация и шторки ---------- */
 let view='home';const stack=[];
-function go(v){view=v;for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;for(const b of document.querySelectorAll('.tabs [role=tab]'))b.setAttribute('aria-selected',b.dataset.v===v);scrollTo(0,0);hap('s');render()}
+function go(v){view=v;if(inTG){if(v==='audit')tg.BackButton.show();else if(!$('sheet').classList.contains('on'))tg.BackButton.hide()}for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;for(const b of document.querySelectorAll('.tabs [role=tab]'))b.setAttribute('aria-selected',b.dataset.v===v);scrollTo(0,0);hap('s');render()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
 let mainCb=null;
 function openSheet(html,opt={}){$('sheetIn').innerHTML=html;$('sheet').classList.add('on');$('ov').classList.add('on');$('sheet').scrollTop=0;
   if(inTG){tg.BackButton.show();if(opt.main){mainCb=opt.main.fn;tg.MainButton.setParams({text:opt.main.text,is_visible:true,is_active:true});}else tg.MainButton.hide()}}
-function closeSheet(){$('sheet').classList.remove('on');$('ov').classList.remove('on');if(inTG){tg.BackButton.hide();tg.MainButton.hide()}mainCb=null;document.activeElement?.blur?.()}
+function closeSheet(){$('sheet').classList.remove('on');$('ov').classList.remove('on');if(inTG){if(view!=='audit')tg.BackButton.hide();tg.MainButton.hide()}mainCb=null;document.activeElement?.blur?.()}
 $('ov').addEventListener('click',closeSheet);
-if(inTG){tg.BackButton.onClick(closeSheet);tg.MainButton.onClick(()=>mainCb&&mainCb())}
+if(inTG){tg.BackButton.onClick(()=>$('sheet').classList.contains('on')?closeSheet():view==='audit'&&go('home'));tg.MainButton.onClick(()=>mainCb&&mainCb())}
 let tT;function toast(t,undo){$('toastT').textContent=t;$('toastU').classList.toggle('hide',!undo);$('toast').classList.add('on');$('toastU').onclick=()=>{undo();$('toast').classList.remove('on')};clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),4000)}
 const ask=(msg,fn)=>{if(inTG&&tg.isVersionAtLeast?.('6.2'))tg.showConfirm(msg,ok=>ok&&fn());else{openSheet(`<h3>${esc(msg)}</h3><button class="btn red" id="yes">Да</button><button class="btn sec" id="no">Отмена</button>`);$('yes').onclick=()=>{closeSheet();fn()};$('no').onclick=closeSheet}};
 
@@ -486,11 +505,93 @@ function openImport(){openSheet(`<h3>Импорт выписки</h3><p class="s
       parsed.push({i:id,d,a:Math.abs(v),t,c:guess(n+' '+(ci>=0?r[ci]:''),t==='i'?'in':'out'),n})}
     $('iPrev').innerHTML=`<p class="small">Найдено новых операций: <b style="color:var(--text)">${parsed.length}</b>${dup?` · уже были: ${dup}`:''}${bad?` · пропущено строк: ${bad}`:''}</p><div class="prev">${parsed.slice(0,30).map(x=>`<div><span>${x.d.slice(8)}.${x.d.slice(5,7)} ${cat(x.c)[1]} ${esc(x.n||cat(x.c)[0])}</span><b class="${x.t==='i'?'pos':''}">${x.t==='i'?'+':'−'}${fmt(x.a)}</b></div>`).join('')}</div>${inTG?'':`<button class="btn" id="iGo"${parsed.length?'':' disabled'}>Импортировать ${parsed.length}</button>`}`;
     if(inTG){mainCb=doImp;tg.MainButton.setParams({text:'Импортировать '+parsed.length,is_visible:parsed.length>0,is_active:true})}else $('iGo')?.addEventListener('click',doImp)}
-  function doImp(){if(!parsed.length)return;const n=parsed.length;S.tx.push(...parsed);new Set(parsed.map(x=>ym(x.d))).forEach(markMonth);parsed=[];closeSheet();hap('n','success');go('home');toast(`Импортировано операций: ${n}`)}
+  function doImp(){if(!parsed.length)return;const n=parsed.length;S.tx.push(...parsed);new Set(parsed.map(x=>ym(x.d))).forEach(markMonth);parsed=[];closeSheet();hap('n','success');go(afterImport||'home');afterImport=null;toast(`Импортировано операций: ${n}`)}
 }
 
+/* ---------- аудит года ---------- */
+let aP='last12',afterImport=null;
+const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const mkey=n=>(n||'').toLowerCase().replace(/[0-9*#№"'«».,:;()\/\\_-]+/g,' ').replace(/\b(ооо|ип|оао|зао|пао|ao|llc|rus|moscow|москва|спб|g|г)\b/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,3).join(' ');
+const med=a=>{const s=[...a].sort((x,y)=>x-y),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
+const MS=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+function donutSVG(cats,tot){let off=0;const C=2*Math.PI*15.9;return `<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--bg)" stroke-width="6"/>`+cats.map(([k,v])=>{const l=v/tot*C;const s=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${cat(k)[2]}" stroke-width="6" stroke-dasharray="${Math.max(0,l-.4)} ${C}" stroke-dashoffset="${-off}"/>`;off+=l;return s}).join('')}
+function auditData(){
+  const ys=[...new Set(S.tx.map(x=>x.d.slice(0,4)))].sort().reverse();
+  let start,end;if(aP==='last12'){end=ym(today());start=addM(end,-11)}else{start=aP+'-01';end=aP+'-12'}
+  const months=[];for(let m=start;m<=end;m=addM(m,1))months.push(m);
+  const A=S.tx.filter(x=>ym(x.d)>=start&&ym(x.d)<=end);
+  return {ys,months,A,start,end};
+}
+function renderAudit(){
+  const {ys,months,A}=auditData();
+  $('aChips').innerHTML=[['last12','12 месяцев'],...ys.map(y=>[y,y])].map(([k,l])=>`<button class="chip" data-p="${k}" aria-pressed="${k===aP}">${l}</button>`).join('');
+  const B=$('auditBody');
+  if(A.length<5){B.innerHTML=`<div class="card empty"><div class="big">📊</div><b style="color:var(--text)">Загрузите выписку за год</b><p>Выгрузите в банке историю операций за 12 месяцев в CSV или Excel. Я разберу, куда уходят деньги, найду подписки и регулярные траты и подскажу, где можно сэкономить.</p><button class="btn" id="aImp">Загрузить выписку</button></div>`;$('aImp').onclick=()=>{afterImport='audit';openImport()};return}
+  const O=A.filter(x=>x.t==='o'&&x.c!=='transfer'),I=A.filter(x=>x.t==='i');
+  const inc=sum(A,'i'),out=sum(A,'o'),net=inc-out,rate=inc?net/inc*100:0;
+  const act=months.filter(m=>A.some(x=>ym(x.d)===m));const nM=Math.max(1,act.length);
+  const mon=months.map(m=>{const a=A.filter(x=>ym(x.d)===m);return[m,sum(a,'i'),sum(a,'o')]});
+  const mx=Math.max(1,...mon.flatMap(x=>[x[1],x[2]]));
+  const cats=byCat(A),top8=cats.slice(0,8).map(x=>x[0]);
+  const cm={};for(const x of A)if(x.t==='o'){cm[x.c]=cm[x.c]||{};cm[x.c][ym(x.d)]=(cm[x.c][ym(x.d)]||0)+x.a}
+  const cmMax=Math.max(1,...top8.flatMap(c=>Object.values(cm[c]||{})));
+  
+  const mg={};for(const x of O){const k=mkey(x.n);if(!k)continue;(mg[k]=mg[k]||{k,n:x.n,c:x.c,l:[]}).l.push(x)}
+  const merch=Object.values(mg).map(g=>({...g,s:g.l.reduce((s,x)=>s+x.a,0)})).sort((a,b)=>b.s-a.s).slice(0,10);
+  const rec=Object.values(mg).map(g=>{const ms=new Set(g.l.map(x=>ym(x.d)));const md=med(g.l.map(x=>x.a));const ok=g.l.filter(x=>Math.abs(x.a-md)<=md*.2).length/g.l.length;return{...g,ms:ms.size,md,ok,per:g.l.length/ms.size}}).filter(g=>g.ms>=3&&g.per<=1.6&&g.ok>=.7).sort((a,b)=>b.md-a.md);
+  const recK=new Set(rec.map(g=>g.k));const big=O.filter(x=>!recK.has(mkey(x.n))&&x.c!=='home'&&x.c!=='credit').sort((a,b)=>b.a-a.a).slice(0,10);
+  const subs=rec.filter(g=>g.c==='subs'||g.md<3000);const subsY=subs.reduce((s,g)=>s+g.md*12,0);
+  const recY=rec.reduce((s,g)=>s+g.md*12,0);
+  const small=O.filter(x=>x.a<500),smallS=small.reduce((s,x)=>s+x.a,0);
+  const wd=[0,0,0,0,0,0,0];for(const x of O){const d=new Date(x.d+'T12:00');wd[(d.getDay()+6)%7]+=x.a}const wdMax=Math.max(1,...wd);
+  const need=A.reduce((z,x)=>x.t==='o'&&ESS.has(x.c)?z+x.a:z,0),want=out-need;
+  const peak=[...mon].sort((a,b)=>b[2]-a[2])[0];
+  let peakWhy='';if(peak&&peak[2]){const pc=byCat(A.filter(x=>ym(x.d)===peak[0]));let best=null;for(const [c,v] of pc){const av=(cats.find(z=>z[0]===c)?.[1]||0)/nM;const d=v-av;if(!best||d>best[1])best=[c,d]}if(best&&best[1]>0)peakWhy=`больше всего сверх обычного ушло на «${cat(best[0])[0]}» (+${fmt(best[1])})`}
+  const half=Math.floor(months.length/2),H1=months.slice(0,half),H2=months.slice(half);
+  const hs=(ms,c)=>A.filter(x=>x.t==='o'&&x.c===c&&ms.includes(ym(x.d))).reduce((s,x)=>s+x.a,0)/Math.max(1,ms.filter(m=>act.includes(m)).length);
+  let grow=null;for(const [c] of cats.slice(0,10)){if(['home','credit','transfer'].includes(c))continue;const a=hs(H1,c),b=hs(H2,c);if(a>1000&&b>a*1.25&&(!grow||b-a>grow[2]))grow=[c,(b-a)/a,b-a]}
+  const essM=need/nM;
+  // советы
+  const tips=[];const share=c=>(cats.find(z=>z[0]===c)?.[1]||0)/out;const cs_=c=>cats.find(z=>z[0]===c)?.[1]||0;
+  if(net<0)tips.push(['⚠️','Расходы больше доходов',`За период вы потратили на ${fmt(-net)} больше, чем заработали. Первый шаг — выйти в ноль: задайте лимиты на 2–3 самые крупные необязательные категории.`,0]);
+  if(share('cafe')>=.07)tips.push(['☕','Кафе и доставка',`${fmt(cs_('cafe'))} за период (${Math.round(share('cafe')*100)}% всех трат). Если готовить дома на треть чаще, это минус 30% по категории.`,cs_('cafe')*.3/nM*12]);
+  if(share('shop')>=.07)tips.push(['📦','Маркетплейсы и покупки',`${fmt(cs_('shop'))} за период. Правило 48 часов: кладите товар в корзину и покупайте только через двое суток. Обычно это отсекает около четверти импульсивных покупок.`,cs_('shop')*.25/nM*12]);
+  if(subs.length)tips.push(['🔁','Подписки и регулярные платежи',`Найдено ${subs.length}: ${subs.slice(0,4).map(g=>esc(g.n)).join(', ')}${subs.length>4?' и др.':''}. Это ~${fmt(subsY)} в год. Отмените те, которыми не пользовались последний месяц.`,subsY*.3]);
+  if(smallS>out*.05&&small.length>30)tips.push(['🪙','Мелкие траты',`${small.length} покупок дешевле 500 ₽ на ${fmt(smallS)}. Каждая незаметна, вместе это ${Math.round(smallS/out*100)}% расходов. Сократив их вдвое, вы сохраните заметную сумму.`,smallS/2/nM*12]);
+  if(share('trans')>=.08&&O.some(x=>x.c==='trans'&&/такси|taxi/i.test(x.n)))tips.push(['🚕','Такси',`Транспорт: ${fmt(cs_('trans'))}. Часть поездок на такси можно заменить общественным транспортом или проездным.`,cs_('trans')*.2/nM*12]);
+  if(grow)tips.push(['📈',`Растёт «${cat(grow[0])[0]}»`,`Во второй половине периода траты на эту категорию выросли на ${Math.round(grow[1]*100)}% (+${fmt(grow[2])} в месяц). Поставьте на неё лимит в «Бюджетах».`,grow[2]*6]);
+  if(inc&&rate<20)tips.push(['🎯','Норма сбережений',`Сейчас вы сберегаете ${Math.max(0,Math.round(rate))}% дохода. Чтобы выйти на 20%, нужно дополнительно откладывать ~${fmt((inc*.2-net)/nM)} в месяц. Настройте автоперевод в день зарплаты.`,0]);
+  tips.push(['🛟','Подушка безопасности',`Ваши обязательные расходы ~${fmt(essM)} в месяц. Подушка для вас: ${fmt(essM*3)}–${fmt(essM*6)} на накопительном счёте.`,0]);
+  const saveY=tips.reduce((s,t)=>s+t[3],0);
+  if(net>0){let v=0;for(let i=0;i<120;i++)v=v*(1+.1/12)+net/nM;tips.push(['🌱','Если вкладывать то, что остаётся',`Откладывая ~${fmt(net/nM)} в месяц под 10% годовых, через 10 лет у вас будет около ${fmt(v)}.`,0])}
+  const card=(h,body,sub)=>`<div class="card"><h2>${h}${sub?`<small style="color:var(--hint);font-weight:500">${sub}</small>`:''}</h2>${body}</div>`;
+  const hbar=(l,v,max,col,right)=>`<div class="hb"><span>${l}</span><div class="bar"><i style="width:${v/max*100}%;background:${col}"></i></div><b>${right}</b></div>`;
+  B.innerHTML=`
+  <div class="hero"><div class="l">${aP==='last12'?'Последние 12 месяцев':aP+' год'} · ${A.length} операций</div><div class="bal">${fmt(net)}</div><div class="l" style="margin:-10px 0 14px">${net>=0?'осталось после всех трат':'расходы превысили доходы'}</div>
+   <div class="row"><div><span>Доходы</span><b>${fmtS(inc)}</b></div><div><span>Расходы</span><b>${fmtS(out)}</b></div></div></div>
+  <div class="stat" style="margin-bottom:12px">${[[Math.max(0,Math.round(rate))+'%','норма сбережений'],[fmtS(out/nM),'тратите в месяц'],[fmtS(inc/nM),'доход в месяц']].map(([b,s])=>`<div style="background:var(--card)"><b>${b}</b><span>${s}</span></div>`).join('')}</div>
+  ${saveY>0?`<div class="card insight"><span class="ci">💡</span><p><b>Можно сэкономить ~${fmt(saveY)} в год</b><span>Если применить советы ниже. Подробности в конце отчёта.</span></p></div>`:''}
+  ${card('Доходы и расходы по месяцам',`<div class="mb">${mon.map(([m,i,o])=>`<div class="mc"><div class="mp"><i style="height:${i/mx*100}%;background:var(--green)"></i><i style="height:${o/mx*100}%;background:var(--red)"></i></div><span>${MS[+m.slice(5)-1]}</span><em class="${i-o<0?'neg':''}">${i||o?(i-o>=0?'+':'−')+Math.round(Math.abs(i-o)/1000)+'к':''}</em></div>`).join('')}</div><div class="lg"><span><i style="background:var(--green)"></i>Доходы</span><span><i style="background:var(--red)"></i>Расходы</span><span>подпись снизу: остаток, тыс ₽</span></div>${peak&&peak[2]?`<div class="tip">Самый дорогой месяц: <b>${MNF[+peak[0].slice(5)-1].toLowerCase()}</b> (${fmt(peak[2])})${peakWhy?', '+peakWhy:''}.</div>`:''}`)}
+  ${card('Куда ушли деньги',`<div class="donut" style="margin-bottom:12px"><div class="dc"><svg viewBox="0 0 42 42" style="transform:rotate(-90deg)">${donutSVG(cats,out)}</svg><div class="ctr"><div><b>${fmtS(out)}</b>за период</div></div></div><div class="leg">${cats.slice(0,6).map(([k,v])=>`<div><i style="background:${cat(k)[2]}"></i><span>${cat(k)[0]}</span><b>${Math.round(v/out*100)}%</b></div>`).join('')}</div></div>${cats.map(([k,v])=>hbar(`${cat(k)[1]} ${cat(k)[0]}`,v,cats[0][1],cat(k)[2],`${fmtS(v)}<small>${fmtS(v/nM)}/мес</small>`)).join('')}`)}
+  ${card('Обязательное и желания',`${hbar('Обязательное',need,out,'var(--acc)',Math.round(need/out*100)+'%')}${hbar('Желания',want,out,'#f59e0b',Math.round(want/out*100)+'%')}<p class="small" style="margin:8px 0 0">Обязательное: продукты, жильё, транспорт, связь, здоровье, кредиты. По правилу 50/30/20 обязательное ≤ 50% дохода (у вас ${inc?Math.round(need/inc*100):0}%), желания ≤ 30% (у вас ${inc?Math.round(want/inc*100):0}%).</p>`)}
+  ${card('Категории по месяцам',`<div class="scroll"><table class="hm"><tr><th></th>${months.map(m=>`<th>${MS[+m.slice(5)-1]}</th>`).join('')}</tr>${top8.map(c=>`<tr><td>${cat(c)[1]}</td>${months.map(m=>{const v=cm[c]?.[m]||0;return `<td style="background:color-mix(in srgb,${cat(c)[2]} ${Math.round(v/cmMax*85)}%,transparent)" title="${cat(c)[0]}, ${m}: ${fmt(v)}">${v?Math.round(v/1000):''}</td>`}).join('')}</tr>`).join('')}</table></div><p class="small" style="margin:6px 0 0">Суммы в тысячах ₽. Чем ярче клетка, тем больше потрачено.</p>`)}
+  ${rec.length?card('Регулярные платежи и подписки',rec.slice(0,12).map(g=>`<div class="li">${ico(g.c)}<div class="t"><b>${esc(g.n)}</b><span>${g.ms} мес. из ${months.length} · ~${fmt(g.md)} за раз</span></div><div class="a">${fmtS(g.md*12)}<div class="small">в год</div></div></div>`).join('')+`<div class="tip">Всего регулярных платежей: ~<b>${fmt(recY)}</b> в год.</div>`):''}
+  ${card('Где вы тратите больше всего',merch.map(g=>`<div class="li">${ico(g.c)}<div class="t"><b>${esc(g.n)}</b><span>${g.l.length} ${g.l.length%10===1&&g.l.length%100!==11?'покупка':g.l.length%10>=2&&g.l.length%10<=4&&(g.l.length%100<12||g.l.length%100>14)?'покупки':'покупок'} · в среднем ${fmt(g.s/g.l.length)}</span></div><div class="a">${fmtS(g.s)}</div></div>`).join('')||'<p class="small">В выписке нет описаний операций.</p>')}
+  ${card('Самые крупные разовые траты',big.map(x=>`<div class="li">${ico(x.c)}<div class="t"><b>${esc(x.n||cat(x.c)[0])}</b><span>${dayLbl(x.d)} · ${cat(x.c)[0]}</span></div><div class="a">${fmt(x.a)}</div></div>`).join(''))}
+  ${card('Траты по дням недели',`${WD.map((d,i)=>hbar(d,wd[i],wdMax,i>=5?'#f59e0b':'var(--acc)',fmtS(wd[i]))).join('')}<p class="small" style="margin:6px 0 0">Самый «дорогой» день — ${['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье'][wd.indexOf(Math.max(...wd))]}.</p>`)}
+  ${small.length?card('Мелкие покупки до 500 ₽',`<div class="stat"><div><b>${small.length}</b><span>покупок</span></div><div><b>${fmtS(smallS)}</b><span>в сумме</span></div><div><b>${Math.round(smallS/out*100)}%</b><span>от расходов</span></div></div>`):''}
+  ${card('Выводы и советы',tips.map(([e,h,t,s])=>`<div class="li" style="align-items:flex-start"><span class="ci" style="background:var(--bg)">${e}</span><div class="t"><b style="white-space:normal">${h}</b><span style="white-space:normal;font-size:14px;color:var(--text);opacity:.85">${t}</span>${s>0?`<span style="color:var(--green);font-weight:600">Экономия ~${fmt(s)} в год</span>`:''}</div></div>`).join(''))}
+  <button class="btn sec" id="aCopy">Скопировать отчёт текстом</button><button class="btn sec" id="aImp2">Загрузить ещё выписку</button>
+  <p class="small" style="text-align:center">Переводы людям собраны в категорию «Переводы». Если среди них есть переводы между вашими же счетами, удалите их в «Истории», чтобы они не искажали расходы. Категорию любой операции можно поправить в «Истории», и аудит пересчитается.</p>`;
+  $('aImp2').onclick=()=>{afterImport='audit';openImport()};
+  $('aCopy').onclick=async()=>{const txt=`Финансовый аудит (${aP==='last12'?'последние 12 мес.':aP})\nДоходы: ${fmt(inc)}\nРасходы: ${fmt(out)}\nОстаток: ${fmt(net)} (норма сбережений ${Math.round(rate)}%)\n\nКатегории:\n${cats.map(([k,v])=>`- ${cat(k)[0]}: ${fmt(v)} (${Math.round(v/out*100)}%)`).join('\n')}\n\nРегулярные платежи: ~${fmt(recY)} в год\n\nСоветы:\n${tips.map(t=>`- ${t[1]}: ${t[2].replace(/<[^>]+>/g,'').replace(/&[a-z#0-9]+;/g,'')}`).join('\n')}`;try{await navigator.clipboard.writeText(txt);toast('Отчёт скопирован')}catch{toast('Не удалось скопировать')}};
+}
+$('openAudit').onclick=()=>go('audit');
+$('auditBack').onclick=()=>go('home');
+$('aChips').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;aP=b.dataset.p;hap('s');renderAudit()};
+
 /* ---------- рендер ---------- */
-function render(){if(view==='home')renderHome();if(view==='hist')renderHist();if(view==='goals')renderGoals();if(view==='learn')renderLearn()}
+function render(){if(view==='home')renderHome();if(view==='hist')renderHist();if(view==='goals')renderGoals();if(view==='learn')renderLearn();if(view==='audit')renderAudit()}
 calc();init();
 }
 </script>

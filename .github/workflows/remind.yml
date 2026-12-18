@@ -1,0 +1,27 @@
+name: Напоминание от Jane
+
+on:
+  schedule:
+    # 28-го числа каждого месяца в 10:00 по Москве (07:00 UTC)
+    - cron: '0 7 28 * *'
+  workflow_dispatch:
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Отправить сообщение в Telegram
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: |
+          if [ -z "$BOT_TOKEN" ] || [ -z "$CHAT_ID" ]; then echo "Секреты BOT_TOKEN и CHAT_ID не заданы"; exit 0; fi
+          MONTHS=(января февраля марта апреля мая июня июля августа сентября октября ноября декабря)
+          M=${MONTHS[$((10#$(date +%m)-1))]}
+          TEXT="Мур! 🐾 Конец месяца, пора подвести итоги ${M}. Загрузи выписки со всех счетов, а я помогу разобрать переводы и посчитаю, сколько ты отложила к цели года."
+          KB='{"inline_keyboard":[[{"text":"Подвести итоги","web_app":{"url":"https://loginovaev187.github.io/finance-tg-app/"}}]]}'
+          curl -sf "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${TEXT}" \
+            --data-urlencode "reply_markup=${KB}" > /dev/null
+          echo "Напоминание отправлено"

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Мои финансы</title>
+<meta name="claude:search" content="Мини-приложение Telegram для учёта личных финансов: быстрый ввод расходов с цифровой клавиатурой, категории с иконками, кольцевая диаграмма трат, бюджеты, цели накоплений, импорт банковских выписок и уроки финансовой грамотности. В стиле Monefy, CoinKeeper и Дзен-мани.">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+ --bg:var(--tg-theme-secondary-bg-color,#f1f2f6);--card:var(--tg-theme-section-bg-color,var(--tg-theme-bg-color,#fff));
+ --text:var(--tg-theme-text-color,#0f1419);--hint:var(--tg-theme-hint-color,#8a8f98);--acc:var(--tg-theme-button-color,#3478f6);
+ --acc-t:var(--tg-theme-button-text-color,#fff);--link:var(--tg-theme-link-color,#3478f6);--sep:var(--tg-theme-section-separator-color,rgba(127,127,127,.18));
+ --red:var(--tg-theme-destructive-text-color,#ef4444);--green:#22b35e;--sh:0 1px 2px rgba(0,0,0,.04);
+ --top:var(--tg-content-safe-area-inset-top,0px);--sb:max(var(--tg-safe-area-inset-bottom,0px),env(safe-area-inset-bottom,0px));
+}
+@media(prefers-color-scheme:dark){:root:not(.tg){--bg:#0f0f12;--card:#1c1c21;--text:#f2f2f5;--hint:#8d8f99;--sep:rgba(255,255,255,.08)}}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,select,textarea{font-size:16px;font-family:inherit;color:var(--text);background:var(--bg);border:0;border-radius:12px;padding:12px 14px;width:100%;min-height:46px;outline:none}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 2px var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.app{max-width:560px;margin:0 auto;padding:calc(var(--top) + 12px) 14px calc(96px + var(--sb))}
+.view[hidden],.hide{display:none!important}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 2px 14px}
+.hdr h1{font-size:28px;margin:0;font-weight:800;letter-spacing:-.02em}
+.ib{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:var(--sh)}
+.ib svg{width:20px;height:20px}
+.mswitch{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:20px;padding:2px;box-shadow:var(--sh)}
+.mswitch button{width:36px;height:36px;border-radius:50%;font-size:20px;color:var(--hint)}
+.mswitch span{font-weight:600;font-size:15px;min-width:92px;text-align:center}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.card h2{font-size:17px;margin:0 0 12px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.card h2 small{font-size:14px;font-weight:500;color:var(--link)}
+.hero{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 60%,#7b2ff7));color:var(--acc-t);border-radius:24px;padding:20px;margin-bottom:12px}
+.hero .l{font-size:14px;opacity:.85}
+.hero .bal{font-size:40px;font-weight:800;letter-spacing:-.03em;margin:2px 0 14px;line-height:1.05}
+.hero .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hero .row div{background:rgba(255,255,255,.16);border-radius:14px;padding:10px 12px}
+.hero .row b{display:block;font-size:18px}
+.hero .row span{font-size:13px;opacity:.85}
+.donut{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px;align-items:center}
+.donut svg{width:140px;height:140px;transform:rotate(-90deg)}
+.dc{position:relative}.dc .ctr{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:12px;color:var(--hint)}
+.dc .ctr b{display:block;font-size:17px;color:var(--text)}
+.leg{display:flex;flex-direction:column;gap:8px}
+.leg div{display:flex;align-items:center;gap:8px;font-size:14px}
+.leg i{width:10px;height:10px;border-radius:50%;flex:none}
+.leg span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leg b{font-weight:600}
+.ci{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:21px;flex:none}
+.li{display:flex;align-items:center;gap:12px;padding:10px 0}
+.li+.li{border-top:1px solid var(--sep)}
+.li .t{flex:1;overflow:hidden}
+.li .t b{display:block;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .t span{font-size:13px;color:var(--hint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.li .a{font-weight:700;white-space:nowrap}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--green)}
+.insight{display:flex;gap:12px;align-items:flex-start}
+.insight .ci{background:color-mix(in srgb,var(--acc) 15%,transparent)}
+.insight p{margin:0;font-size:15px}
+.insight p span{color:var(--hint);font-size:13px;display:block;margin-top:2px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -14px 12px;padding:0 14px}
+.chip{flex:none;padding:8px 14px;border-radius:18px;background:var(--card);font-size:14px;font-weight:500;box-shadow:var(--sh)}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--acc-t)}
+.day{font-size:13px;color:var(--hint);font-weight:600;margin:16px 4px 6px;display:flex;justify-content:space-between;text-transform:none}
+.empty{text-align:center;padding:28px 12px;color:var(--hint)}
+.empty .big{font-size:44px;margin-bottom:8px}
+.btn{display:block;width:100%;background:var(--acc);color:var(--acc-t);font-weight:600;border-radius:14px;padding:14px;min-height:50px;font-size:16px;text-align:center}
+.btn.sec{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--link)}
+.btn.red{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+.btn+.btn{margin-top:8px}
+/* таббар */
+.tabs{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--sep);padding:6px 8px calc(6px + var(--sb));display:grid;grid-template-columns:repeat(5,1fr);z-index:20}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--hint);padding:4px 0;min-height:48px;justify-content:center}
+.tabs button svg{width:24px;height:24px}
+.tabs button[aria-selected=true]{color:var(--acc)}
+.tabs .plus{width:52px;height:52px;border-radius:18px;background:var(--acc);color:var(--acc-t);margin:-14px auto 0;display:grid;place-items:center;box-shadow:0 6px 18px color-mix(in srgb,var(--acc) 45%,transparent)}
+.tabs .plus svg{width:28px;height:28px}
+/* шторки */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.ov.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;background:var(--card);border-radius:22px 22px 0 0;max-height:92vh;overflow-y:auto;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);padding:8px 16px calc(16px + var(--sb));max-width:560px;margin:0 auto}
+.sheet.on{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 10px}
+.sheet h3{margin:4px 0 12px;font-size:19px;text-align:center}
+@media(prefers-reduced-motion:reduce){.sheet,.ov,.bar i{transition:none}}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg button{padding:8px;border-radius:10px;font-weight:600;font-size:15px;color:var(--hint)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.amt{text-align:center;font-size:44px;font-weight:800;letter-spacing:-.02em;padding:6px 0 2px;white-space:nowrap;overflow:hidden}
+.amt.out{color:var(--red)}.amt.in{color:var(--green)}
+.cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px 4px;margin:10px 0}
+.cats button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--hint);padding:2px 0;line-height:1.15;text-align:center}
+.cats button .ci{width:46px;height:46px;transition:transform .15s}
+.cats button[aria-pressed=true]{color:var(--text);font-weight:600}
+.cats button[aria-pressed=true] .ci{box-shadow:0 0 0 2.5px var(--card),0 0 0 4.5px var(--acc);transform:scale(1.04)}
+.meta{display:flex;gap:8px;margin-bottom:10px}
+.meta>*{flex:1}
+.meta input{min-height:42px;padding:10px 12px;font-size:15px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.kp button{height:52px;border-radius:14px;background:var(--bg);font-size:24px;font-weight:500}
+.kp button:active{background:var(--sep)}
+.kp .ok{background:var(--acc);color:var(--acc-t);font-size:17px;font-weight:600}
+.fld{margin-bottom:10px}
+.fld label{display:block;font-size:13px;color:var(--hint);margin:0 4px 4px}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--sb));transform:translateX(-50%) translateY(20px);background:#1f2330;color:#fff;padding:10px 12px 10px 16px;border-radius:14px;display:flex;gap:14px;align-items:center;z-index:40;opacity:0;pointer-events:none;transition:.2s;font-size:14px;max-width:92vw}
+.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{color:#7fb2ff;font-weight:600;padding:6px}
+.ring{width:56px;height:56px;flex:none}
+.lesson{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 0}
+.lesson+.lesson{border-top:1px solid var(--sep)}
+.lesson .ci{background:var(--bg)}
+.lesson.done .ci{background:color-mix(in srgb,var(--green) 18%,transparent)}
+.opt{display:block;width:100%;text-align:left;background:var(--bg);border-radius:12px;padding:12px 14px;margin:6px 0;font-size:15px}
+.opt.ok{background:color-mix(in srgb,var(--green) 18%,transparent)}
+.opt.bad{background:color-mix(in srgb,var(--red) 15%,transparent)}
+.tip{background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:14px;padding:12px 14px;font-size:15px;margin:10px 0}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stat div{background:var(--bg);border-radius:14px;padding:10px 4px}
+.stat b{display:block;font-size:18px}.stat span{font-size:12px;color:var(--hint)}
+.small{font-size:13px;color:var(--hint)}
+.prev{font-size:13px;max-height:220px;overflow:auto;background:var(--bg);border-radius:12px;padding:6px 10px;margin:8px 0}
+.prev div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--sep)}
+.prev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sync{font-size:12px;color:var(--hint);text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ГЛАВНАЯ -->
+<section class="view" id="v-home">
+  <div class="hdr">
+    <div class="mswitch"><button id="mPrev" aria-label="Предыдущий месяц">‹</button><span id="mLbl"></span><button id="mNext" aria-label="Следующий месяц">›</button></div>
+    <button class="ib" id="openSettings" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="hero">
+    <div class="l" id="heroL">Осталось в этом месяце</div>
+    <div class="bal" id="heroBal">0 ₽</div>
+    <div class="row"><div><span>Доходы</span><b id="heroIn">0 ₽</b></div><div><span>Расходы</span><b id="heroOut">0 ₽</b></div></div>
+  </div>
+  <div id="homeEmpty" class="card hide"><div class="empty"><div class="big">👋</div><b style="color:var(--text)">Начнём!</b><p>Добавьте первую трату кнопкой «+» внизу или загрузите выписку из банка, чтобы сразу увидеть картину за месяцы.</p><button class="btn" id="emptyImport">Загрузить выписку</button></div></div>
+  <div id="insights"></div>
+  <div class="card" id="donutCard"><h2>Расходы по категориям</h2><div class="donut"><div class="dc"><svg viewBox="0 0 42 42" id="donut"></svg><div class="ctr"><div><b id="donutTot"></b>потрачено</div></div></div><div class="leg" id="legend"></div></div></div>
+  <div class="card"><h2>Бюджеты <small><button id="editBudgets" style="color:var(--link)">Настроить</button></small></h2><div id="budList"></div></div>
+  <div class="card"><h2>Финансовое здоровье</h2><div class="stat" id="health"></div><div class="tip" id="healthTip"></div></div>
+</section>
+
+<!-- ИСТОРИЯ -->
+<section class="view" id="v-hist" hidden>
+  <div class="hdr"><h1>История</h1><button class="ib" id="openImport" aria-label="Импорт выписки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></button></div>
+  <input id="search" placeholder="Поиск по операциям" style="background:var(--card);margin-bottom:10px">
+  <div class="chips" id="hChips"></div>
+  <div id="histList"></div>
+</section>
+
+<!-- ЦЕЛИ -->
+<section class="view" id="v-goals" hidden>
+  <div class="hdr"><h1>Цели</h1></div>
+  <div id="goalList"></div>
+  <button class="btn sec" id="newGoal">+ Новая цель</button>
+  <div class="tip" id="cushionTip"></div>
+</section>
+
+<!-- УЧЁБА -->
+<section class="view" id="v-learn" hidden>
+  <div class="hdr"><h1>Фин. грамотность</h1></div>
+  <div class="card"><div class="li" style="padding:0"><svg class="ring" viewBox="0 0 42 42" id="learnRing"></svg><div class="t"><b id="learnTitle"></b><span>Каждый урок — 2 минуты чтения и один вопрос</span></div></div></div>
+  <div class="card" id="lessons"></div>
+  <div class="card"><h2>Калькулятор сложного процента</h2>
+    <div class="meta"><div class="fld"><label for="cS">Есть сейчас, ₽</label><input id="cS" inputmode="decimal" value="50000"></div><div class="fld"><label for="cM">Каждый месяц, ₽</label><input id="cM" inputmode="decimal" value="10000"></div></div>
+    <div class="meta"><div class="fld"><label for="cR">Доходность, %</label><input id="cR" inputmode="decimal" value="12"></div><div class="fld"><label for="cY">Лет</label><input id="cY" inputmode="numeric" value="10"></div></div>
+    <div id="calcOut"></div>
+  </div>
+</section>
+<div class="sync" id="sync"></div>
+</div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-v="home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v8a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg>Главная</button>
+  <button role="tab" data-v="hist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>История</button>
+  <button id="addBtn" aria-label="Добавить операцию"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <button role="tab" data-v="goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Цели</button>
+  <button role="tab" data-v="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8 12 3l10 5-10 5z"/><path d="M6 10v5c3 2 9 2 12 0v-5"/></svg>Учёба</button>
+</nav>
+
+<div class="ov" id="ov"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetIn"></div></div>
+<div class="toast" id="toast"><span id="toastT"></span><button id="toastU" class="hide">Отменить</button></div>
+
+<script>
+{
+const tg=window.Telegram?.WebApp;const inTG=!!(tg&&tg.initData);
+if(inTG){document.documentElement.classList.add('tg');tg.ready();tg.expand();try{tg.disableVerticalSwipes?.()}catch{}try{tg.setHeaderColor('secondary_bg_color');tg.setBackgroundColor('secondary_bg_color');tg.setBottomBarColor?.('secondary_bg_color')}catch{}}
+const hap=(k,t)=>{try{if(!inTG)return;k==='n'?tg.HapticFeedback.notificationOccurred(t):k==='s'?tg.HapticFeedback.selectionChanged():tg.HapticFeedback.impactOccurred(t||'light')}catch{}};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dstr(new Date());
+const ym=s=>s.slice(0,7);
+const fmt=n=>(n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('ru-RU')+' ₽';
+const fmtS=n=>{n=Math.abs(n);return n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' млн ₽':n>=1e4?Math.round(n/1e3)+' тыс ₽':fmt(n)};
+const MNF=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MNG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const addM=(m,k)=>{let [y,mm]=m.split('-').map(Number);mm+=k;while(mm<1){mm+=12;y--}while(mm>12){mm-=12;y++}return y+'-'+pad(mm)};
+const uid=()=>Date.now().toString(36).slice(-6)+Math.random().toString(36).slice(2,6);
+const num=s=>{if(typeof s==='number')return s;s=String(s??'').replace(/[\s\u00a0₽$€]|руб\.?|RUB/gi,'').replace('−','-');if(/,\d{1,2}$/.test(s)||!s.includes('.'))s=s.replace(/,/g,'.');else s=s.replace(/,/g,'');const v=parseFloat(s);return isNaN(v)?NaN:v};
+
+/* категории */
+const CATS={
+ food:['Продукты','🛒','#22b35e'],cafe:['Кафе','☕','#f59e0b'],trans:['Транспорт','🚕','#3b82f6'],home:['Жильё','🏠','#8b5cf6'],
+ subs:['Связь','📱','#06b6d4'],health:['Здоровье','💊','#ef4444'],cloth:['Одежда','👕','#ec4899'],shop:['Покупки','📦','#f97316'],
+ fun:['Досуг','🎬','#a855f7'],gift:['Подарки','🎁','#e11d48'],edu:['Учёба','📚','#0ea5e9'],beauty:['Красота','💅','#d946ef'],
+ credit:['Кредиты','💳','#64748b'],transfer:['Переводы','↔️','#94a3b8'],other:['Другое','•••','#9ca3af'],
+ salary:['Зарплата','💼','#22b35e'],side:['Подработка','💡','#14b8a6'],cash:['Кэшбэк, %','🪙','#eab308'],refund:['Возвраты','↩️','#60a5fa'],inc:['Другой доход','💰','#84cc16']};
+const OUT=['food','cafe','trans','home','subs','health','cloth','shop','fun','gift','edu','beauty','credit','transfer','other'];
+const IN=['salary','side','cash','refund','inc'];
+const ESS=new Set(['food','trans','home','subs','health','credit']);
+const cat=k=>CATS[k]||CATS.other;
+const ico=(k,sz)=>`<span class="ci" style="background:${cat(k)[2]}22;${sz?`width:${sz}px;height:${sz}px`:''}">${cat(k)[1]}</span>`;
+const RULES=[
+ [/пят[её]рочк|магнит|перекр[её]ст|лента|ашан|вкусвилл|дикси|окей|metro|азбука|самокат|лавка|spar|светофор|верный|продукт|супермаркет/i,'food'],
+ [/кафе|ресторан|кофе|coffee|бургер|kfc|rostic|вкусно|макдон|додо|пицц|суши|яндекс\s?еда|столов|cafe|restaurant|фастфуд/i,'cafe'],
+ [/такси|taxi|метро|транспорт|тройк|азс|лукойл|роснефть|газпромнефть|бензин|топливо|парков|ржд|аэрофлот|авиа|каршер|делимобил|ситидрайв|whoosh|urent/i,'trans'],
+ [/жкх|квартплат|аренд|коммунал|электроэн|водоканал|ипотек|управляющ/i,'home'],
+ [/мтс|билайн|мегафон|теле2|tele2|yota|интернет|ростелеком|подписк|плюс|кинопоиск|ivi|okko|apple\.com|google|связь|telegram/i,'subs'],
+ [/аптек|клиник|медиц|стоматол|здрав|анализ|инвитро|гемотест|врач/i,'health'],
+ [/zara|uniqlo|спортмастер|обув|одежд|gloria|befree|love republic|lamoda/i,'cloth'],
+ [/ozon|озон|wildberries|вайлдберриз|\bwb\b|маркет|aliexpress|мегамаркет|dns|м\.видео|эльдорадо/i,'shop'],
+ [/кино|театр|концерт|steam|playstation|игр|музей|билет|афиша|развлеч/i,'fun'],
+ [/курс|школ|универ|обучен|skillbox|нетолог|книг|литрес/i,'edu'],
+ [/салон|парикмах|барбер|маникюр|золотое яблоко|летуаль|косметик|красота/i,'beauty'],
+ [/кредит|займ|рассрочк|погашен/i,'credit'],
+ [/перевод|сбп|c2c|card2card/i,'transfer']];
+const RULES_IN=[[/зарплат|заработн|аванс|salary|оклад/i,'salary'],[/кэшб|cashback|процент|капитализ|вознагражд/i,'cash'],[/возврат|refund|отмена/i,'refund']];
+const guess=(s,type)=>{for(const [r,c] of type==='in'?RULES_IN:RULES)if(r.test(s))return c;return type==='in'?'inc':'other'};
+
+/* ---------- данные и хранилище ---------- */
+const S={tx:[],goals:[],budgets:{},done:[]};
+const cs=inTG&&tg.isVersionAtLeast?.('6.9')?tg.CloudStorage:null;
+const cp=(m,...a)=>new Promise((ok,no)=>cs[m](...a,(e,r)=>e?no(e):ok(r)));
+const LS='tfin1_';
+const lsG=k=>{try{return JSON.parse(localStorage.getItem(LS+k)||'null')}catch{return null}};
+const lsS=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v))}catch{}};
+// операция: {i,d:'YYYY-MM-DD',a:amount,t:'o'|'i',c:catKey,n:note}
+let idx={},dirty=new Set(),saveT=null;
+const syncMsg=t=>$('sync').textContent=t;
+function snapshotLocal(){lsS('tx',S.tx);lsS('goals',S.goals);lsS('budgets',S.budgets);lsS('done',S.done)}
+function markMonth(m){dirty.add(m);snapshotLocal();clearTimeout(saveT);saveT=setTimeout(flush,600)}
+let metaDirty=false;function markMeta(){metaDirty=true;snapshotLocal();clearTimeout(saveT);saveT=setTimeout(flush,600)}
+async function flush(){
+  if(!cs){return}
+  syncMsg('Сохраняю…');
+  try{
+    for(const m of [...dirty]){
+      const key='m'+m.replace('-','_');const list=S.tx.filter(x=>ym(x.d)===m);
+      const js=list.length?JSON.stringify(list.map(x=>[x.i,+x.d.slice(8),x.a,x.t,x.c,x.n||''])):'';
+      const parts=[];for(let i=0;i<js.length;i+=4000)parts.push(js.slice(i,i+4000));
+      const old=idx[m]||0;
+      for(let p=0;p<parts.length;p++)await cp('setItem',key+'_'+p,parts[p]);
+      if(old>parts.length)await cp('removeItems',[...Array(old-parts.length)].map((_,j)=>key+'_'+(parts.length+j)));
+      if(parts.length)idx[m]=parts.length;else delete idx[m];
+      dirty.delete(m);
+    }
+    await cp('setItem','idx',JSON.stringify(idx));
+    if(metaDirty){metaDirty=false;await cp('setItem','goals',JSON.stringify(S.goals));await cp('setItem','budgets',JSON.stringify(S.budgets));await cp('setItem','done',JSON.stringify(S.done))}
+    syncMsg('Синхронизировано с облаком Telegram');
+  }catch(e){syncMsg('Не удалось сохранить в облако, данные остались на устройстве. Повторю при следующем изменении.')}
+}
+async function loadCloud(){
+  const r=await cp('getItems',['idx','goals','budgets','done']);
+  if(!r.idx&&!r.goals&&(S.tx.length||S.goals.length)){new Set(S.tx.map(x=>ym(x.d))).forEach(m=>dirty.add(m));metaDirty=true;flush();return}
+  idx=JSON.parse(r.idx||'{}');S.goals=JSON.parse(r.goals||'[]');S.budgets=JSON.parse(r.budgets||'{}');S.done=JSON.parse(r.done||'[]');
+  const keys=[];for(const [m,n] of Object.entries(idx))for(let p=0;p<n;p++)keys.push(['m'+m.replace('-','_')+'_'+p,m]);
+  const vals={};for(let i=0;i<keys.length;i+=20)Object.assign(vals,await cp('getItems',keys.slice(i,i+20).map(k=>k[0])));
+  const tx=[];for(const [m,n] of Object.entries(idx)){let js='';for(let p=0;p<n;p++)js+=vals['m'+m.replace('-','_')+'_'+p]||'';try{for(const [i,d,a,t,c,nn] of JSON.parse(js||'[]'))tx.push({i,d:m+'-'+pad(d),a,t,c,n:nn})}catch{}}
+  S.tx=tx;snapshotLocal();
+}
+async function init(){
+  S.tx=lsG('tx')||[];S.goals=lsG('goals')||[];S.budgets=lsG('budgets')||{};S.done=lsG('done')||[];render();
+  if(cs){syncMsg('Загружаю из облака Telegram…');try{await loadCloud();syncMsg('Синхронизировано с облаком Telegram');render()}catch{syncMsg('Облако недоступно, показаны данные с этого устройства')}}
+  else syncMsg(inTG?'Данные хранятся на этом устройстве':'Откройте в Telegram, чтобы данные хранились в облаке. Сейчас они только в этом браузере.');
+}
+
+/* ---------- навигация и шторки ---------- */
+let view='home';const stack=[];
+function go(v){view=v;for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;for(const b of document.querySelectorAll('.tabs [role=tab]'))b.setAttribute('aria-selected',b.dataset.v===v);scrollTo(0,0);hap('s');render()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
+let mainCb=null;
+function openSheet(html,opt={}){$('sheetIn').innerHTML=html;$('sheet').classList.add('on');$('ov').classList.add('on');$('sheet').scrollTop=0;
+  if(inTG){tg.BackButton.show();if(opt.main){mainCb=opt.main.fn;tg.MainButton.setParams({text:opt.main.text,is_visible:true,is_active:true});}else tg.MainButton.hide()}}
+function closeSheet(){$('sheet').classList.remove('on');$('ov').classList.remove('on');if(inTG){tg.BackButton.hide();tg.MainButton.hide()}mainCb=null;document.activeElement?.blur?.()}
+$('ov').addEventListener('click',closeSheet);
+if(inTG){tg.BackButton.onClick(closeSheet);tg.MainButton.onClick(()=>mainCb&&mainCb())}
+let tT;function toast(t,undo){$('toastT').textContent=t;$('toastU').classList.toggle('hide',!undo);$('toast').classList.add('on');$('toastU').onclick=()=>{undo();$('toast').classList.remove('on')};clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),4000)}
+const ask=(msg,fn)=>{if(inTG&&tg.isVersionAtLeast?.('6.2'))tg.showConfirm(msg,ok=>ok&&fn());else{openSheet(`<h3>${esc(msg)}</h3><button class="btn red" id="yes">Да</button><button class="btn sec" id="no">Отмена</button>`);$('yes').onclick=()=>{closeSheet();fn()};$('no').onclick=closeSheet}};
+
+/* ---------- добавление / редактирование ---------- */
+function editTx(t){
+  const st=t?{...t}:{i:uid(),d:today(),a:0,t:'o',c:'food',n:''};let raw=t?String(t.a).replace('.',','):'';
+  const draw=()=>{
+    $('sheetIn').querySelector('.amt').className='amt '+(st.t==='o'?'out':'in');
+    $('sheetIn').querySelector('.amt').textContent=(raw||'0').replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' ₽';
+  };
+  const cats=()=>(st.t==='o'?OUT:IN).map(k=>`<button data-c="${k}" aria-pressed="${k===st.c}">${ico(k)}${cat(k)[0]}</button>`).join('');
+  openSheet(`<div class="seg"><button data-t="o" aria-pressed="${st.t==='o'}">Расход</button><button data-t="i" aria-pressed="${st.t==='i'}">Доход</button></div>
+   <div class="amt"></div>
+   <div class="cats" id="ecats">${cats()}</div>
+   <div class="meta"><input type="date" id="eDate" value="${st.d}" aria-label="Дата"><input id="eNote" placeholder="Комментарий" value="${esc(st.n)}" maxlength="120"></div>
+   <div class="kp" id="kp">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div>
+   ${inTG?'':'<button class="btn mt" id="eSave" style="margin-top:10px">Сохранить</button>'}
+   ${t?'<button class="btn red" id="eDel" style="margin-top:8px">Удалить операцию</button>':''}`,{main:{text:t?'Сохранить':'Добавить',fn:save}});
+  draw();
+  function save(){const a=num(raw);if(!a){hap('n','error');$('kp').animate?.([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:200});return}
+    st.a=Math.round(a*100)/100;st.d=$('eDate').value||today();st.n=$('eNote').value.trim();
+    const oldM=t?ym(t.d):null;const i=S.tx.findIndex(x=>x.i===st.i);if(i>=0)S.tx[i]=st;else S.tx.push(st);
+    if(oldM&&oldM!==ym(st.d))markMonth(oldM);markMonth(ym(st.d));hap('n','success');closeSheet();render();
+    toast(`${st.t==='o'?'Расход':'Доход'} ${fmt(st.a)} · ${cat(st.c)[0]}`)}
+  $('sheetIn').querySelector('.seg').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;st.t=b.dataset.t;st.c=st.t==='o'?'food':'salary';for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===b);$('ecats').innerHTML=cats();draw();hap('s')};
+  $('ecats').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;st.c=b.dataset.c;for(const x of $('ecats').children)x.setAttribute('aria-pressed',x===b);hap('s');
+    };
+  $('kp').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;hap('i','light');
+    if(k==='⌫')raw=raw.slice(0,-1);else if(k===','){if(!raw.includes(','))raw=(raw||'0')+','}else{if(raw.includes(',')&&raw.split(',')[1].length>=2)return;if(raw.replace(',','').length>=10)return;raw=raw==='0'?k:raw+k}draw()};
+  $('eSave')?.addEventListener('click',save);
+  $('eDel')?.addEventListener('click',()=>{const old=S.tx.find(x=>x.i===st.i);S.tx=S.tx.filter(x=>x.i!==st.i);markMonth(ym(old.d));closeSheet();render();hap('n','warning');toast('Операция удалена',()=>{S.tx.push(old);markMonth(ym(old.d));render()})});
+}
+$('addBtn').addEventListener('click',()=>{hap('i','medium');editTx()});
+
+/* ---------- расчёты ---------- */
+let month=ym(today());
+const mtx=m=>S.tx.filter(x=>ym(x.d)===m);
+const sum=(a,t)=>a.reduce((s,x)=>x.t===t?s+x.a:s,0);
+const byCat=a=>{const o={};for(const x of a)if(x.t==='o')o[x.c]=(o[x.c]||0)+x.a;return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+function essAvg(){let s=0,n=0;for(let k=1;k<=3;k++){const a=mtx(addM(ym(today()),-k));if(!a.length)continue;n++;s+=a.reduce((z,x)=>x.t==='o'&&ESS.has(x.c)?z+x.a:z,0)}if(n)return s/n;return mtx(ym(today())).reduce((z,x)=>x.t==='o'&&ESS.has(x.c)?z+x.a:z,0)}
+
+/* ---------- главная ---------- */
+$('mPrev').onclick=()=>{month=addM(month,-1);hap('s');render()};
+$('mNext').onclick=()=>{month=addM(month,1);hap('s');render()};
+$('emptyImport').onclick=()=>openImport();
+function renderHome(){
+  const [y,m]=month.split('-');$('mLbl').textContent=MNF[+m-1]+(y!=today().slice(0,4)?' '+y:'');
+  const a=mtx(month),inc=sum(a,'i'),out=sum(a,'o'),bal=inc-out;
+  $('heroL').textContent=month===ym(today())?'Осталось в этом месяце':'Итог месяца';
+  $('heroBal').textContent=fmt(bal);$('heroIn').textContent=fmt(inc);$('heroOut').textContent=fmt(out);
+  $('homeEmpty').classList.toggle('hide',S.tx.length>0);
+  const cats=byCat(a);$('donutCard').classList.toggle('hide',!cats.length);
+  let off=0;const C=2*Math.PI*15.9;
+  $('donut').innerHTML=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--bg)" stroke-width="6"/>`+cats.map(([k,v])=>{const l=v/out*C;const s=`<circle cx="21" cy="21" r="15.9" fill="none" stroke="${cat(k)[2]}" stroke-width="6" stroke-dasharray="${Math.max(0,l-.4)} ${C}" stroke-dashoffset="${-off}"/>`;off+=l;return s}).join('');
+  $('donutTot').textContent=fmtS(out);
+  const top=cats.slice(0,5),rest=cats.slice(5).reduce((s,x)=>s+x[1],0);
+  $('legend').innerHTML=top.map(([k,v])=>`<div><i style="background:${cat(k)[2]}"></i><span>${cat(k)[0]}</span><b>${Math.round(v/out*100)}%</b></div>`).join('')+(rest?`<div><i style="background:var(--hint)"></i><span>Остальное</span><b>${Math.round(rest/out*100)}%</b></div>`:'');
+  // инсайты
+  const ins=[];const prev={};let pm=0;for(let k=1;k<=3;k++){const pa=mtx(addM(month,-k));if(!pa.length)continue;pm++;for(const [c,v] of byCat(pa))prev[c]=(prev[c]||0)+v}
+  const isCur=month===ym(today()),dim=new Date(+y,+m,0).getDate(),day=isCur?new Date().getDate():dim;
+  if(pm&&cats.length){let best=null;for(const [c,v] of cats){if(['home','credit','subs','transfer'].includes(c))continue;const av=prev[c]/pm;if(!av)continue;const proj=v/day*dim,d=(proj-av)/av;if(Math.abs(d)>.2&&av>1000&&(!best||Math.abs(proj-av)>Math.abs(best[2])))best=[c,d,proj-av]}
+    if(best)ins.push([best[1]>0?'📈':'📉',`${cat(best[0])[0]}: ${best[1]>0?'на':'на'} ${Math.round(Math.abs(best[1])*100)}% ${best[1]>0?'больше':'меньше'}, чем обычно`,isCur?`Если темп сохранится, разница к концу месяца ~${fmt(Math.abs(best[2]))}`:`Разница со средним ~${fmt(Math.abs(best[2]))}`])}
+  if(isCur&&inc>0&&bal>0){const left=dim-day+1;ins.push(['🎯',`Можно тратить ~${fmt(bal/left)} в день`,`Чтобы до конца месяца остаться в плюсе (осталось дней: ${left})`])}
+  if(inc&&bal/inc>=.2)ins.push(['🏆',`Вы сберегаете ${Math.round(bal/inc*100)}% дохода`,'Это выше ориентира в 20%. Отличный результат!']);
+  $('insights').innerHTML=ins.slice(0,2).map(([e,t,s])=>`<div class="card insight"><span class="ci">${e}</span><p><b>${esc(t)}</b><span>${esc(s)}</span></p></div>`).join('');
+  // бюджеты
+  const spent=Object.fromEntries(cats);const bk=Object.keys(S.budgets);
+  $('budList').innerHTML=bk.length?bk.map(k=>{const lim=S.budgets[k],s=spent[k]||0,p=s/lim*100,col=p>100?'var(--red)':p>80?'#f59e0b':'var(--green)';
+    return `<div class="li">${ico(k)}<div class="t"><b>${cat(k)[0]}</b><div class="bar"><i style="width:${Math.min(100,p)}%;background:${col}"></i></div><span>${p>100?'Перерасход '+fmt(s-lim):'Осталось '+fmt(lim-s)}</span></div><div class="a">${fmtS(s)}<div class="small">из ${fmtS(lim)}</div></div></div>`}).join(''):'<p class="small" style="margin:0">Задайте лимиты на категории, где деньги «утекают» сильнее всего: кафе, доставка, маркетплейсы.</p>';
+  // здоровье
+  const need=a.reduce((z,x)=>x.t==='o'&&ESS.has(x.c)?z+x.a:z,0);const p=v=>inc?Math.round(v/inc*100):0;
+  $('health').innerHTML=[['Обязательное',p(need),50],['Желания',p(out-need),30],['Сбережения',Math.max(0,p(bal)),20]].map(([l,v,t],i)=>`<div><b style="color:${(i<2?v>t:v<t)?'var(--red)':'var(--green)'}">${v}%</b><span>${l} · цель ${i<2?'≤':'≥'}${t}%</span></div>`).join('');
+  const cush=S.goals.find(g=>/подушк/i.test(g.name)),e=essAvg();
+  $('healthTip').innerHTML=inc?(cush&&e?`Подушки хватит на <b>${(cush.s/e).toFixed(1)} мес.</b> обязательных расходов. ${cush.s/e>=3?'Надёжный запас.':'Цель: минимум 3 месяца.'}`:'Правило 50/30/20: половина дохода на обязательное, 30% на желания, 20% в сбережения.'):'Добавьте доходы за месяц, чтобы увидеть, как распределяется бюджет.';
+}
+$('editBudgets').onclick=()=>{
+  const draw=()=>OUT.map(k=>`<div class="li">${ico(k)}<div class="t"><b>${cat(k)[0]}</b></div><input data-b="${k}" inputmode="numeric" placeholder="без лимита" value="${S.budgets[k]||''}" style="width:130px;text-align:right"></div>`).join('');
+  const avg={};for(let k=1;k<=3;k++)for(const [c,v] of byCat(mtx(addM(ym(today()),-k))))avg[c]=(avg[c]||0)+v/3;
+  const hint=Object.entries(avg).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  openSheet(`<h3>Лимиты на месяц</h3>${hint.length?`<div class="tip">В среднем за 3 месяца: ${hint.map(([c,v])=>cat(c)[0]+' '+fmtS(v)).join(', ')}. Лимит чуть ниже среднего уже даёт эффект.</div>`:''}${draw()}${inTG?'':'<button class="btn" id="bSave">Сохранить</button>'}`,{main:{text:'Сохранить',fn:saveB}});
+  function saveB(){const o={};for(const i of $('sheetIn').querySelectorAll('[data-b]')){const v=num(i.value);if(v>0)o[i.dataset.b]=v}S.budgets=o;markMeta();closeSheet();render();hap('n','success')}
+  $('bSave')?.addEventListener('click',saveB)};
+
+/* ---------- история ---------- */
+let hf='all';
+$('hChips').innerHTML=[['all','Все'],['o','Расходы'],['i','Доходы'],['m','Этот месяц']].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${k==='all'}">${l}</button>`).join('');
+$('hChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;hf=b.dataset.f;for(const x of $('hChips').children)x.setAttribute('aria-pressed',x===b);hap('s');renderHist()};
+$('search').addEventListener('input',()=>renderHist());
+function dayLbl(d){const t=today(),y=dstr(new Date(Date.now()-864e5));if(d===t)return 'Сегодня';if(d===y)return 'Вчера';const [Y,M,D]=d.split('-');return +D+' '+MNG[+M-1]+(Y!==t.slice(0,4)?' '+Y:'')}
+function renderHist(){
+  const q=$('search').value.trim().toLowerCase();
+  const list=S.tx.filter(x=>(hf==='all'||hf===x.t||(hf==='m'&&ym(x.d)===ym(today())))&&(!q||((x.n||'')+' '+cat(x.c)[0]).toLowerCase().includes(q))).sort((a,b)=>b.d.localeCompare(a.d));
+  if(!list.length){$('histList').innerHTML=`<div class="card empty"><div class="big">🗂️</div>${S.tx.length?'Ничего не нашлось':'Здесь появятся ваши операции'}</div>`;return}
+  const groups=[];for(const x of list.slice(0,400)){const g=groups.at(-1);if(g&&g.d===x.d)g.l.push(x);else groups.push({d:x.d,l:[x]})}
+  $('histList').innerHTML=groups.map(g=>{const net=g.l.reduce((s,x)=>s+(x.t==='i'?x.a:-x.a),0);return `<div class="day"><span>${dayLbl(g.d)}</span><span>${fmt(net)}</span></div><div class="card" style="padding:4px 16px">${g.l.map(x=>`<button class="li" style="width:100%;text-align:left" data-i="${esc(x.i)}">${ico(x.c)}<div class="t"><b>${esc(x.n||cat(x.c)[0])}</b><span>${cat(x.c)[0]}</span></div><div class="a ${x.t==='i'?'pos':''}">${x.t==='i'?'+':'−'}${fmt(x.a)}</div></button>`).join('')}</div>`}).join('')+(list.length>400?'<p class="small" style="text-align:center">Показаны последние 400. Уточните поиск.</p>':'');
+}
+$('histList').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const t=S.tx.find(x=>x.i===b.dataset.i);if(t){hap('s');editTx(t)}};
+
+/* ---------- цели ---------- */
+const ring=(p,col,txt)=>{const C=2*Math.PI*15.9;return `<circle cx="21" cy="21" r="15.9" fill="none" stroke="var(--bg)" stroke-width="4"/><circle cx="21" cy="21" r="15.9" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${Math.min(1,p)*C} ${C}" transform="rotate(-90 21 21)"/><text x="21" y="24.5" text-anchor="middle" font-size="9" font-weight="700" fill="var(--text)">${txt}</text>`};
+function renderGoals(){
+  $('goalList').innerHTML=S.goals.length?S.goals.map(g=>{const p=g.s/g.t;let sub=p>=1?'Цель достигнута! 🎉':`Осталось ${fmt(g.t-g.s)}`;
+    if(g.d&&p<1){const d=new Date(g.d),n=new Date(),mo=Math.max(1,(d.getFullYear()-n.getFullYear())*12+d.getMonth()-n.getMonth());sub+=` · по ${fmt((g.t-g.s)/mo)} в мес.`}
+    return `<div class="card"><div class="li" style="padding:0"><svg class="ring" viewBox="0 0 42 42">${ring(p,p>=1?'var(--green)':'var(--acc)',Math.round(p*100)+'%')}</svg><div class="t"><b>${esc(g.e||'🎯')} ${esc(g.name)}</b><span>${fmt(g.s)} из ${fmt(g.t)}</span><span>${sub}</span></div></div><div class="meta" style="margin:12px 0 0"><button class="btn sec" data-ga="${esc(g.id)}" style="padding:10px;min-height:42px">Пополнить</button><button class="btn sec" data-ge="${esc(g.id)}" style="padding:10px;min-height:42px;margin:0">Изменить</button></div></div>`}).join(''):`<div class="card empty"><div class="big">🎯</div><b style="color:var(--text)">Поставьте первую цель</b><p>Лучше всего начать с подушки безопасности: это запас на 3–6 месяцев обязательных трат.</p></div>`;
+  const e=essAvg();$('cushionTip').innerHTML=e?`Ваши обязательные расходы ≈ <b>${fmt(e)}</b> в месяц. Подушка безопасности для вас: от <b>${fmt(e*3)}</b> до <b>${fmt(e*6)}</b>.`:'Когда появятся расходы, здесь будет расчёт подушки безопасности именно для вас.';
+}
+function editGoal(g){
+  const isNew=!g;g=g?{...g}:{id:uid(),name:'',t:0,s:0,d:'',e:'🎯'};
+  const em=['🎯','🛟','✈️','🏠','🚗','💻','🎓','💍','🏖️','📱'];
+  openSheet(`<h3>${isNew?'Новая цель':'Цель'}</h3><div class="cats" id="gEm" style="grid-template-columns:repeat(5,1fr)">${em.map(x=>`<button data-e="${x}" aria-pressed="${x===g.e}"><span class="ci" style="background:var(--bg)">${x}</span></button>`).join('')}</div>
+    <div class="fld"><label for="gN">Название</label><input id="gN" value="${esc(g.name)}" placeholder="Подушка безопасности" maxlength="60"></div>
+    <div class="meta"><div class="fld"><label for="gT">Нужно, ₽</label><input id="gT" inputmode="decimal" value="${g.t||''}"></div><div class="fld"><label for="gS">Уже есть, ₽</label><input id="gS" inputmode="decimal" value="${g.s||''}"></div></div>
+    <div class="fld"><label for="gD">К какой дате (необязательно)</label><input id="gD" type="date" value="${g.d}"></div>
+    ${inTG?'':'<button class="btn" id="gSave">Сохранить</button>'}${isNew?'':'<button class="btn red" id="gDel" style="margin-top:8px">Удалить цель</button>'}`,{main:{text:'Сохранить',fn:save}});
+  $('gEm').onclick=e=>{const b=e.target.closest('[data-e]');if(!b)return;g.e=b.dataset.e;for(const x of $('gEm').children)x.setAttribute('aria-pressed',x===b);hap('s')};
+  function save(){g.name=$('gN').value.trim()||'Цель';g.t=Math.abs(num($('gT').value))||0;g.s=Math.abs(num($('gS').value))||0;g.d=$('gD').value;if(!g.t){$('gT').focus();hap('n','error');return}
+    const i=S.goals.findIndex(x=>x.id===g.id);if(i>=0)S.goals[i]=g;else S.goals.push(g);markMeta();closeSheet();render();hap('n','success')}
+  $('gSave')?.addEventListener('click',save);
+  $('gDel')?.addEventListener('click',()=>ask('Удалить цель?',()=>{S.goals=S.goals.filter(x=>x.id!==g.id);markMeta();closeSheet();render()}));
+}
+$('newGoal').onclick=()=>editGoal();
+$('goalList').onclick=e=>{const a=e.target.closest('[data-ga]'),ed=e.target.closest('[data-ge]');
+  if(ed)editGoal(S.goals.find(x=>x.id===ed.dataset.ge));
+  if(a){const g=S.goals.find(x=>x.id===a.dataset.ga);openSheet(`<h3>Пополнить «${esc(g.name)}»</h3><div class="fld"><label for="pA">Сумма, ₽</label><input id="pA" inputmode="decimal" autofocus></div><div class="meta"><button class="btn" id="pAdd">Пополнить</button><button class="btn sec" id="pSub" style="margin:0">Снять</button></div>`);
+    const doIt=k=>{const v=Math.abs(num($('pA').value));if(!v)return;const old=g.s;g.s=Math.max(0,g.s+k*v);markMeta();closeSheet();render();hap('n','success');if(g.s>=g.t&&old<g.t)toast('Цель «'+g.name+'» достигнута! 🎉');};
+    $('pAdd').onclick=()=>doIt(1);$('pSub').onclick=()=>doIt(-1)}};
+
+/* ---------- учёба ---------- */
+const L=[
+ ['💸','Сначала заплати себе','Откладывайте в день зарплаты, а не «что останется в конце месяца»: в конце месяца обычно не остаётся ничего. Настройте автоперевод 10–20% дохода на отдельный накопительный счёт.','Настройте автоперевод в банке к ближайшей зарплате.','Когда лучше всего откладывать деньги?',['В конце месяца, из остатка','Сразу в день получения дохода','Когда появится крупная сумма'],1],
+ ['🛟','Подушка безопасности','Запас на случай потери работы или болезни: 3–6 месяцев обязательных расходов (жильё, еда, транспорт, кредиты). Храните там, откуда можно быстро снять: накопительный счёт или вклад с возможностью снятия, не в акциях.','Создайте цель «Подушка безопасности» во вкладке «Цели».','Где разумнее хранить подушку?',['В акциях одной компании','На накопительном счёте или вкладе','В криптовалюте'],1],
+ ['🥧','Правило 50/30/20','Ориентир для бюджета: 50% дохода на обязательное, 30% на желания, 20% на сбережения и досрочное погашение долгов. Это не закон, а точка отсчёта: важнее, чтобы сбережения вообще были.','Посмотрите блок «Финансовое здоровье» на главной.','Какая доля дохода по правилу идёт в сбережения?',['5%','20%','50%'],1],
+ ['📈','Сложный процент','Проценты начисляются на уже полученные проценты, и деньги растут всё быстрее. Главный фактор — время. Правило 72: разделите 72 на годовую ставку и получите, за сколько лет сумма удвоится (при 12% примерно за 6 лет).','Сравните в калькуляторе ниже срок 10 и 20 лет.','За сколько лет удвоятся деньги при 8% годовых?',['Примерно за 9 лет','Примерно за 4 года','Примерно за 20 лет'],0],
+ ['🔥','Дорогие долги — первыми','Кредитки после льготного периода и микрозаймы стоят 30–300% годовых. Метод «лавины»: по всем долгам платите минимум, а всё лишнее направляйте на долг с самой высокой ставкой. «Снежный ком» (сначала самый маленький долг) приятнее психологически, но обычно дороже.','Выпишите свои долги со ставками и отсортируйте по ставке.','Какой долг гасить первым по методу «лавины»?',['С самой большой суммой','С самой высокой ставкой','Самый старый'],1],
+ ['🎈','Инфляция','Деньги «под подушкой» каждый год дешевеют на размер инфляции. Реальная доходность ≈ ставка минус инфляция. Вклад под 8% при инфляции 9% — это минус 1% в год по покупательной способности.','Сравните ставку по своему счёту с последней инфляцией на сайте Банка России.','Вклад 10%, инфляция 7%. Реальная доходность?',['Около 17%','Около 3%','Около 10%'],1],
+ ['🧺','Диверсификация','Не кладите все яйца в одну корзину. Не вкладывайте в то, что не понимаете, и деньги, которые понадобятся в ближайшие 1–3 года. Обещания гарантированной сверхдоходности — главный признак пирамиды.','Решите, какие деньги вам точно не понадобятся ближайшие 3 года.','Что из этого признак финансовой пирамиды?',['Гарантия 30% в месяц и бонусы за приглашённых','Лицензия ЦБ и открытая отчётность','Доходность на уровне ключевой ставки'],0],
+ ['🛡️','Защита от мошенников','Банк никогда не просит код из СМС, установить приложение «для защиты» или перевести деньги на «безопасный счёт». При звонке «из банка» или «из полиции» кладите трубку и перезванивайте сами по номеру с карты. Вклады в банках с лицензией застрахованы АСВ (обычно до 1,4 млн ₽ на человека в одном банке).','Включите уведомления о всех операциях по карте.','Звонят из «службы безопасности банка» и просят перевести деньги на безопасный счёт. Что делать?',['Перевести, раз это банк','Положить трубку и перезвонить по номеру с карты','Назвать код из СМС для проверки'],1],
+ ['🧾','Налоговые вычеты','Государство возвращает часть НДФЛ за лечение, обучение, покупку жилья, взносы на ИИС и др. Многие не забирают эти деньги. Условия и лимиты меняются, актуальные правила — на nalog.gov.ru.','Проверьте, были ли у вас за 3 года расходы на лечение или обучение.','За сколько последних лет обычно можно вернуть вычет?',['Только за текущий год','За 3 года','За 10 лет'],1]];
+function renderLearn(){const n=S.done.length;$('learnRing').innerHTML=ring(n/L.length,'var(--green)',n+'/'+L.length);$('learnTitle').textContent=n===L.length?'Все уроки пройдены! 🏆':n?`Пройдено ${n} из ${L.length}. Так держать!`:'Начните с первого урока';
+  $('lessons').innerHTML=L.map((l,i)=>`<button class="lesson${S.done.includes(i)?' done':''}" data-l="${i}"><span class="ci">${S.done.includes(i)?'✅':l[0]}</span><div class="t" style="flex:1"><b>${l[1]}</b><span class="small">${l[2].slice(0,60)}…</span></div><span style="color:var(--hint)">›</span></button>`).join('')}
+$('lessons').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const i=+b.dataset.l,l=L[i];hap('s');
+  openSheet(`<div style="font-size:44px;text-align:center">${l[0]}</div><h3>${l[1]}</h3><p style="margin:0 0 8px">${l[2]}</p><div class="tip"><b>Сделайте сейчас:</b> ${l[3]}</div><p style="font-weight:600;margin:16px 0 4px">${l[4]}</p><div id="qo">${l[5].map((o,k)=>`<button class="opt" data-k="${k}">${o}</button>`).join('')}</div><p id="qr" class="small"></p>`);
+  $('qo').onclick=ev=>{const o=ev.target.closest('[data-k]');if(!o||$('qo').dataset.x)return;$('qo').dataset.x=1;const k=+o.dataset.k;o.classList.add(k===l[6]?'ok':'bad');$('qo').children[l[6]].classList.add('ok');
+    if(k===l[6]){hap('n','success');$('qr').textContent='Верно! Урок пройден.';if(!S.done.includes(i)){S.done.push(i);markMeta();renderLearn()}}else{hap('n','error');$('qr').textContent='Не совсем. Правильный ответ отмечен зелёным, откройте урок ещё раз позже.'}}};
+function calc(){const s=num($('cS').value)||0,m=num($('cM').value)||0,r=(num($('cR').value)||0)/1200,y=Math.min(60,Math.max(0,num($('cY').value)||0));let v=s;const n=Math.round(y*12);for(let i=0;i<n;i++)v=v*(1+r)+m;const put=s+m*n,pr=v-put;
+  $('calcOut').innerHTML=`<div style="font-size:32px;font-weight:800;letter-spacing:-.02em">${fmt(v)}</div><div class="small">Ваши взносы ${fmt(put)} + проценты <b style="color:var(--green)">${fmt(pr)}</b></div><div class="bar" style="height:12px;display:flex"><i style="width:${v?put/v*100:0}%;background:var(--acc);border-radius:0"></i><i style="width:${v?pr/v*100:0}%;border-radius:0"></i></div>`}
+['cS','cM','cR','cY'].forEach(i=>$(i).addEventListener('input',calc));
+
+/* ---------- настройки, импорт, экспорт ---------- */
+$('openSettings').onclick=()=>{openSheet(`<h3>Настройки</h3>
+  <button class="btn sec" id="sImp">Загрузить выписку из банка</button>
+  <button class="btn sec" id="sExp">Скопировать все операции (CSV)</button>
+  <button class="btn red" id="sDel">Удалить все данные</button>
+  <p class="small" style="margin-top:14px">${cs?'Данные хранятся в облаке Telegram и доступны с любого вашего устройства. Их видите только вы.':'Данные хранятся на этом устройстве.'} Операций: ${S.tx.length}.</p>`);
+  $('sImp').onclick=openImport;
+  $('sExp').onclick=async()=>{const rows=[['Дата','Тип','Категория','Сумма','Комментарий'],...S.tx.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(x=>[x.d,x.t==='i'?'Доход':'Расход',cat(x.c)[0],String(x.a).replace('.',','),x.n||''])];
+    const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\n');try{await navigator.clipboard.writeText(csv);toast('Скопировано. Вставьте в Excel или Google Таблицы')}catch{toast('Не удалось скопировать')}};
+  $('sDel').onclick=()=>ask('Удалить все операции, цели и бюджеты? Это нельзя отменить.',async()=>{const months=new Set(S.tx.map(x=>ym(x.d)));S.tx=[];S.goals=[];S.budgets={};S.done=[];months.forEach(markMonth);markMeta();closeSheet();render()})};
+$('openImport').onclick=()=>openImport();
+let grid=null,hdr=0,parsed=[];
+function parseCSV(text){const d=[';',',','\t'].map(c=>[c,(text.split('\n').find(l=>l.trim())||'').split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}else if(ch==='"')q=true;else if(ch===d){row.push(cell);cell=''}else if(ch==='\n'){row.push(cell);rows.push(row);row=[];cell=''}else if(ch!=='\r')cell+=ch}
+  if(cell||row.length){row.push(cell);rows.push(row)}return rows}
+const loadX=()=>new Promise((ok,no)=>{if(window.XLSX)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+function pDate(s){s=String(s).trim();let m;if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);if(m=s.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2,4})/)){let y=m[3];if(y.length===2)y='20'+y;return y+'-'+pad(m[2])+'-'+pad(m[1])}const d=new Date(s);return isNaN(d)?null:dstr(d)}
+const hsh=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+function openImport(){openSheet(`<h3>Импорт выписки</h3><p class="small" style="margin-top:0">Выгрузите выписку в CSV или Excel в приложении или интернет-банке (обычно раздел «Выписки» или «История операций»). Категории расставятся сами, повторная загрузка не создаст дублей.</p>
+  <label class="btn" for="file" style="cursor:pointer">Выбрать файл</label><input type="file" id="file" accept=".csv,.txt,.xlsx,.xls" class="hide">
+  <div id="iMap" class="hide" style="margin-top:12px">
+   <div class="meta"><div class="fld"><label for="mD">Дата</label><select id="mD"></select></div><div class="fld"><label for="mA">Сумма</label><select id="mA"></select></div></div>
+   <div class="fld"><label for="mN">Описание</label><select id="mN"></select></div>
+   <label class="small" style="display:flex;gap:8px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="mO" style="width:20px;min-height:20px"> Все суммы — расходы (в выписке нет минусов)</label>
+   <div id="iPrev"></div></div>
+  <p id="iMsg" class="small"></p>`,{});
+  $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('iMsg').textContent='Читаю файл…';
+    try{if(/\.xlsx?$/i.test(f.name)){await loadX();const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});grid=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,dateNF:'yyyy-mm-dd',defval:''}).map(r=>r.map(String))}
+      else{const buf=await f.arrayBuffer();let t=new TextDecoder('utf-8').decode(buf);if((t.match(/\ufffd/g)||[]).length>3)t=new TextDecoder('windows-1251').decode(buf);grid=parseCSV(t.replace(/^\ufeff/,''))}
+      grid=grid.filter(r=>r.some(c=>String(c).trim()));hdr=Math.max(0,grid.findIndex(r=>r.some(c=>/дата|date/i.test(c))));
+      const H=grid[hdr].map((h,i)=>String(h).trim()||'Столбец '+(i+1));const fi=(re,no)=>H.findIndex(h=>re.test(h)&&!(no&&no.test(h)));
+      let am=fi(/сумма операции/i);if(am<0)am=fi(/сумма|amount|sum/i,/кэшб|бонус|комисс|платежа/i);let dd=fi(/дата операции/i);if(dd<0)dd=fi(/дата|date/i);const de=fi(/описание|назначение|контрагент|получатель|description|merchant|комментар/i),ca=fi(/категор|category/i);
+      const op=(s,none)=>(none?'<option value="-1">— нет —</option>':'')+H.map((h,i)=>`<option value="${i}"${i===s?' selected':''}>${esc(h)}</option>`).join('');
+      $('mD').innerHTML=op(dd);$('mA').innerHTML=op(am);$('mN').innerHTML=op(de,1);$('mN').dataset.cat=ca;$('iMap').classList.remove('hide');$('iMsg').textContent='';prev();
+    }catch{$('iMsg').textContent='Не получилось прочитать файл. Попробуйте сохранить его как CSV.'}};
+  ['mD','mA','mN','mO'].forEach(i=>$(i).addEventListener('change',prev));
+  function prev(){const di=+$('mD').value,ai=+$('mA').value,ni=+$('mN').value,ci=+$('mN').dataset.cat,ao=$('mO').checked;const seen=new Set(S.tx.map(x=>x.i));parsed=[];let bad=0,dup=0;const cnt={};
+    for(const r of grid.slice(hdr+1)){const d=pDate(r[di]),v=num(r[ai]);if(!d||isNaN(v)||!v){bad++;continue}const t=ao||v<0?'o':'i',n=ni>=0?String(r[ni]||'').trim().slice(0,120):'';const kk=d+v+n;cnt[kk]=(cnt[kk]||0)+1;const id='x'+hsh(kk+'|'+cnt[kk]);if(seen.has(id)){dup++;continue}
+      parsed.push({i:id,d,a:Math.abs(v),t,c:guess(n+' '+(ci>=0?r[ci]:''),t==='i'?'in':'out'),n})}
+    $('iPrev').innerHTML=`<p class="small">Найдено новых операций: <b style="color:var(--text)">${parsed.length}</b>${dup?` · уже были: ${dup}`:''}${bad?` · пропущено строк: ${bad}`:''}</p><div class="prev">${parsed.slice(0,30).map(x=>`<div><span>${x.d.slice(8)}.${x.d.slice(5,7)} ${cat(x.c)[1]} ${esc(x.n||cat(x.c)[0])}</span><b class="${x.t==='i'?'pos':''}">${x.t==='i'?'+':'−'}${fmt(x.a)}</b></div>`).join('')}</div>${inTG?'':`<button class="btn" id="iGo"${parsed.length?'':' disabled'}>Импортировать ${parsed.length}</button>`}`;
+    if(inTG){mainCb=doImp;tg.MainButton.setParams({text:'Импортировать '+parsed.length,is_visible:parsed.length>0,is_active:true})}else $('iGo')?.addEventListener('click',doImp)}
+  function doImp(){if(!parsed.length)return;const n=parsed.length;S.tx.push(...parsed);new Set(parsed.map(x=>ym(x.d))).forEach(markMonth);parsed=[];closeSheet();hap('n','success');go('home');toast(`Импортировано операций: ${n}`)}
+}
+
+/* ---------- рендер ---------- */
+function render(){if(view==='home')renderHome();if(view==='hist')renderHist();if(view==='goals')renderGoals();if(view==='learn')renderLearn()}
+calc();init();
+}
+</script>
+</body>
+</html>
